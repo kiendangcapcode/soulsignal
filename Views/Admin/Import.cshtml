@@ -13,6 +13,7 @@
 <div class="workflow-grid">
     <section class="auth-card">
         <h2>Thông tin bản nhạc</h2>
+        @* Form nhập gói thủ công dùng chung JavaScript tiến độ với trang tải của nhà phân phối. *@
         <form asp-controller="Admin" asp-action="Import" method="post" enctype="multipart/form-data"
               data-upload-form data-progress-start="@Url.Action("Start", "UploadProgress")" data-progress-status="@Url.Action("Status", "UploadProgress")">
             <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
@@ -23,7 +24,7 @@
                     <option value="">Chọn nguồn phân phối</option>
                     @foreach (var distributor in Model.Distributors)
                     {
-                        <option value="@distributor.Id">@distributor.Name · @(distributor.IsSimulation ? "Giả lập" : "Nguồn dữ liệu")</option>
+                        <option value="@distributor.Id">@distributor.Name · @distributor.Code</option>
                     }
                 </select>
                 <span asp-validation-for="DistributorId" class="field-validation"></span>
@@ -32,7 +33,7 @@
                 <label asp-for="ExternalRecordingCode">Mã bản ghi nguồn <span class="optional-label">· Không bắt buộc</span></label>
                 <input class="form-control" asp-for="ExternalRecordingCode" maxlength="64" placeholder="Ví dụ: SSDEMO-DK-REC-001" />
                 <span asp-validation-for="ExternalRecordingCode" class="field-validation"></span>
-                <small class="field-help">Mã nguồn giả lập để đối chiếu, không xác nhận là ISRC.</small>
+                <small class="field-help">Mã bản ghi (ISRC) dùng để đối chiếu và tránh trùng lặp.</small>
             </div>
             <div class="field">
                 <label asp-for="ExternalReleaseCode">Mã gói phát hành nguồn <span class="optional-label">· Không bắt buộc</span></label>
@@ -109,7 +110,7 @@
         </form>
     </section>
     <aside class="workflow-aside">
-        <p class="eyebrow">TỪ NGUỒN MÔ PHỎNG ĐẾN NGƯỜI NGHE</p>
+        <p class="eyebrow">TỪ NHÀ PHÂN PHỐI ĐẾN NGƯỜI NGHE</p>
         <h2>Đúng nghệ sĩ.<br />Rõ quyền sử dụng.</h2>
         <ol class="workflow-steps">
             <li>Admin chọn FLAC gốc và nhập thông tin quyền sử dụng.</li>

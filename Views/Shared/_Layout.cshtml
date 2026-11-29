@@ -3,7 +3,12 @@
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var isCatalog = controller == "Home" && action == "Index";
     var isFavorites = controller == "Favorites" && action == "Index";
-    var hasPlayer = isCatalog || isFavorites || (controller == "Songs" && action == "Details");
+    // Nạp thanh phát kèm sóng nhạc và lời đồng bộ trên các trang nghe nhạc, hồ sơ nhà phân phối và duyệt bài.
+    var hasPlayer = isCatalog || isFavorites
+        || (controller == "Songs" && action == "Details")
+        || (controller == "Distributor" && action == "Details")
+        || (controller == "Admin" && action == "ReviewSong");
+    // Ưu tiên tên hiển thị trong phiên đăng nhập. Tên tài khoản dùng làm dự phòng.
     var name = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name?.Split('@')[0] ?? "Bạn";
     var role = User.IsInRole("Admin") ? "Quản trị viên"
         : User.IsInRole("Distributor") ? "Nhà phân phối" : "Người nghe";
@@ -45,6 +50,8 @@
             <symbol id="i-player-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
             <symbol id="i-player-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
             <symbol id="i-player-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2"/></symbol>
+            <symbol id="i-player-wave" viewBox="0 0 24 24"><path d="M4 14v-4m4 7V7m4 12V5m4 11V8m4 6v-4"/></symbol>
+            <symbol id="i-player-lyrics" viewBox="0 0 24 24"><path d="M4 6h12M4 11h16M4 16h10m6-2v5a1.5 1.5 0 1 1-1.5-1.5H20"/></symbol>
         }
     </svg>
     <div class="app-shell">
@@ -53,7 +60,6 @@
                 <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span>soul<span class="brand-light">signal</span><span class="brand-period">.</span></span>
             </a>
-            <div class="nav-caption">KHÔNG GIAN CỦA BẠN</div>
             <nav class="main-nav">
                 <a class="nav-item @(controller == "Home" && action == "Index" ? "is-active" : "")" asp-controller="Home" asp-action="Index"><svg class="icon"><use href="#i-discover" /></svg>Khám phá</a>
                 <a class="nav-item @(controller == "Songs" ? "is-active" : "")" href="@Url.Action("Index", "Home")#catalog"><svg class="icon"><use href="#i-music" /></svg>Bài hát</a>
@@ -62,7 +68,7 @@
                     <a class="nav-item @(isFavorites ? "is-active" : "")" asp-controller="Favorites" asp-action="Index" aria-current="@(isFavorites ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg>Yêu thích</a>
                     <a class="nav-item @(controller == "Vip" ? "is-active" : "")" asp-controller="Vip" asp-action="Index"><svg class="icon"><use href="#i-headphones" /></svg>Gói VIP</a>
                 }
-                <a class="nav-item @(controller == "Home" && action == "Scope" ? "is-active" : "")" asp-controller="Home" asp-action="Scope"><svg class="icon"><use href="#i-info" /></svg>Về Soul Signal</a>
+                @* Menu quản trị và menu nguồn phân phối xuất hiện theo vai trò của người đang đăng nhập. *@
                 @if (User.IsInRole("Admin"))
                 {
                     <div class="nav-caption nav-caption-inner">QUẢN TRỊ HỆ THỐNG</div>
@@ -78,7 +84,6 @@
             </nav>
             <div class="sidebar-bottom">
                 <div class="sidebar-note"><svg class="icon"><use href="#i-headphones" /></svg><strong>Một chút nhạc,<br />một khoảng riêng.</strong><p>Dành thời gian cho điều<br />khiến bạn thấy dễ chịu.</p></div>
-                <a class="sidebar-about" asp-controller="Home" asp-action="Scope">Về bản trải nghiệm <span>↗</span></a>
             </div>
         </aside>
         <div class="main-shell">
@@ -108,6 +113,7 @@
                 {
                     <div class="notice notice-success" role="status">@success</div>
                 }
+                @* View của action hiện tại được chèn vào vùng nội dung chung tại đây. *@
                 @RenderBody()
             </main>
             <footer class="site-footer">

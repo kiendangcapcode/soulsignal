@@ -1,119 +1,255 @@
 @model DistributorUploadViewModel
+@using SoulSignal.Services
 @{
     ViewData["Title"] = "Tải nhạc lên";
+    var initialArtists = ArtistCredits.Parse(Model.Artist);
+    if (initialArtists.Count == 0) initialArtists = [new ArtistCredit(string.Empty, false)];
+
+    var initialTracks = Model.Tracks.Count >= 2
+        ? Model.Tracks
+        : [new AlbumTrackInput(), new AlbumTrackInput()];
 }
-<a class="back-link" asp-controller="Distributor" asp-action="Index">← Nhạc đã gửi</a>
-<div class="page-heading">
-    <div>
-        <p class="eyebrow">@Model.Source.Name · NHÀ PHÂN PHỐI GIẢ LẬP</p>
-        <h1>Tải nhạc lên<span class="accent">.</span></h1>
-    </div>
-</div>
-<p class="page-description">Tải FLAC gốc và thông tin bản phát hành. Thời lượng được tính tự động; bài chỉ công khai sau khi admin duyệt.</p>
-<div class="workflow-grid">
+<div class="upload-single">
     <section class="auth-card">
-        <h2>Thông tin bản nhạc</h2>
+        <h1>Thông tin phát hành</h1>
+        @* Multipart gửi tệp cùng dữ liệu form. Các địa chỉ data-progress được dùng để theo dõi lượt xử lý. *@
         <form asp-controller="Distributor" asp-action="Upload" method="post" enctype="multipart/form-data"
-              data-upload-form data-progress-start="@Url.Action("Start", "UploadProgress")" data-progress-status="@Url.Action("Status", "UploadProgress")">
+              data-upload-form data-progress-start="@Url.Action("Start", "UploadProgress")" data-progress-status="@Url.Action("Status", "UploadProgress")"
+              data-max-tracks="@DistributorUploadViewModel.MaxAlbumTracks">
             <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
             <div class="upload-errors notice" data-upload-errors role="alert" tabindex="-1" hidden></div>
-            <div class="notice notice-success">
-                Nguồn phân phối: <strong>@Model.Source.Name</strong> · @Model.Source.Code
-            </div>
-            <p class="scope-note">Nguồn được xác định từ tài khoản đang đăng nhập.</p>
+
             <div class="field">
-                <label asp-for="ExternalRecordingCode">Mã bản ghi nguồn <span class="optional-label">· Không bắt buộc</span></label>
-                <input class="form-control" asp-for="ExternalRecordingCode" maxlength="64" placeholder="Ví dụ: DEMO-REC-005" />
-                <span asp-validation-for="ExternalRecordingCode" class="field-validation"></span>
-                <small class="field-help">Mã đối chiếu của đơn vị bạn. Mỗi mã chỉ dùng một lần trong cùng nguồn phân phối.</small>
+                <label id="release-type-label">Loại phát hành</label>
+                <div class="release-type-grid" role="radiogroup" aria-labelledby="release-type-label">
+                    <label class="release-type-card">
+                        <input type="radio" name="IsAlbum" value="false" checked="@(!Model.IsAlbum)" data-release-mode="single" />
+                        <span>
+                            <strong>Đĩa đơn (Single)</strong>
+                        </span>
+                    </label>
+                    <label class="release-type-card">
+                        <input type="radio" name="IsAlbum" value="true" checked="@Model.IsAlbum" data-release-mode="album" />
+                        <span>
+                            <strong>Album / EP (cùng mã UPC)</strong>
+                        </span>
+                    </label>
+                </div>
             </div>
-            <div class="field">
-                <label asp-for="ExternalReleaseCode">Mã gói phát hành nguồn <span class="optional-label">· Không bắt buộc</span></label>
-                <input class="form-control" asp-for="ExternalReleaseCode" maxlength="64" placeholder="Ví dụ: DEMO-REL-005" />
-                <span asp-validation-for="ExternalReleaseCode" class="field-validation"></span>
-            </div>
-            <div class="field">
+
+            <div class="field" data-single-only hidden="@Model.IsAlbum">
                 <label asp-for="Title">Tên bài hát</label>
-                <input class="form-control" asp-for="Title" required minlength="2" maxlength="160" />
+                <input class="form-control" asp-for="Title" minlength="2" maxlength="160"
+                       placeholder="Nhập tên bài hát" data-single-required />
                 <span asp-validation-for="Title" class="field-validation"></span>
             </div>
-            <div class="field">
-                <label asp-for="Artist">Nghệ sĩ thể hiện</label>
-                <input class="form-control" asp-for="Artist" required minlength="2" maxlength="120" />
-                <span asp-validation-for="Artist" class="field-validation"></span>
-                <small class="field-help">Tên nghệ sĩ được hiển thị riêng với tên nhà phân phối.</small>
+
+            <div class="field" data-album-only hidden="@(!Model.IsAlbum)">
+                <label asp-for="AlbumTitle">Tên Album / EP</label>
+                <input class="form-control" asp-for="AlbumTitle" minlength="2" maxlength="160"
+                       placeholder="Nhập tên Album / EP" data-album-title />
+                <span asp-validation-for="AlbumTitle" class="field-validation"></span>
             </div>
+
             <div class="field">
-                <label asp-for="GenreId">Thể loại</label>
-                <select class="form-select" asp-for="GenreId" required>
-                    <option value="">Chọn thể loại</option>
-                    @foreach (var genre in Model.Genres)
+                <div class="artist-editor-head">
+                    <label for="artist-input-0">Nghệ sĩ thể hiện</label>
+                    <button type="button" class="button button-small button-outline" data-artist-add>+ Thêm nghệ sĩ</button>
+                </div>
+                <input type="hidden" asp-for="Artist" data-artist-value />
+                <div class="artist-editor" data-artist-editor>
+                    <div class="artist-rows" data-artist-rows>
+                        @for (var i = 0; i < initialArtists.Count; i++)
+                        {
+                            var credit = initialArtists[i];
+                            <div class="artist-row" data-artist-row>
+                                <input id="@(i == 0 ? "artist-input-0" : null)" type="text" class="form-control"
+                                       value="@credit.Name" maxlength="60" required="@(i == 0)"
+                                       placeholder="@(i == 0 ? "Nhập tên nghệ sĩ chính" : "Nhập tên nghệ sĩ hợp tác")"
+                                       data-artist-name />
+                                @if (i == 0)
+                                {
+                                    <span class="artist-role-badge" title="Mỗi bản phát hành cần ít nhất một nghệ sĩ chính">Nghệ sĩ chính</span>
+                                    <input type="hidden" value="primary" data-artist-role />
+                                }
+                                else
+                                {
+                                    <select class="form-select artist-role-select" aria-label="Vai trò nghệ sĩ" data-artist-role>
+                                        <option value="primary" selected="@(!credit.IsFeatured)">Nghệ sĩ chính</option>
+                                        <option value="featured" selected="@credit.IsFeatured">Góp giọng (feat.)</option>
+                                    </select>
+                                    <button type="button" class="artist-remove-btn" aria-label="Xóa nghệ sĩ này" title="Xóa" data-artist-remove>×</button>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <p class="artist-preview" data-artist-preview hidden></p>
+                </div>
+                <span asp-validation-for="Artist" class="field-validation"></span>
+                <small class="field-help">Nhập mỗi nghệ sĩ một dòng.</small>
+            </div>
+
+            @* Khu vực tệp âm thanh Đĩa đơn (Single — ngay sau Nghệ sĩ thể hiện) *@
+            <div data-single-only hidden="@Model.IsAlbum">
+                <div class="field">
+                    <label asp-for="FlacFile">Tệp FLAC gốc</label>
+                    <input class="form-control" asp-for="FlacFile" type="file" accept=".flac,audio/flac" data-single-required data-single-flac />
+                    <span asp-validation-for="FlacFile" class="field-validation"></span>
+                    <small class="field-help">FLAC, tối đa 50 MB, tối đa 30 phút. Hệ thống tự đọc thời lượng và tạo MP3 128 kbps / 320 kbps.</small>
+                </div>
+                <div class="field">
+                    <label asp-for="LyricsFile">Lời bài hát đồng bộ (.lrc) <span class="optional-label">· Không bắt buộc</span></label>
+                    <input class="form-control" asp-for="LyricsFile" type="file" accept=".lrc,.txt,text/plain" data-single-lyrics />
+                    <span asp-validation-for="LyricsFile" class="field-validation"></span>
+                    <div class="media-detect-box" data-lyrics-detect hidden>
+                        <div class="media-detect-text">
+                            <strong data-lyrics-detect-title></strong>
+                            <small data-lyrics-detect-note></small>
+                            <details class="media-detect-preview" data-lyrics-preview-wrap hidden>
+                                <summary>Xem trước lời bài hát</summary>
+                                <pre data-lyrics-preview></pre>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* Khu vực Album / EP (Nhiều bài hát chung 1 gói phát hành) *@
+            <div data-album-only hidden="@(!Model.IsAlbum)">
+                <div class="album-tracks-head">
+                    <h3 class="information-heading">Danh sách bài hát</h3>
+                    <div class="album-tracks-actions">
+                        <label class="button button-small button-muted album-batch-label">
+                            Chọn nhiều FLAC
+                            <input type="file" accept=".flac,audio/flac" multiple hidden data-album-batch-files />
+                        </label>
+                        <button type="button" class="button button-small button-outline" data-album-add-track>+ Thêm bài hát</button>
+                    </div>
+                </div>
+                <div class="album-track-list" data-album-tracks>
+                    @for (var i = 0; i < initialTracks.Count; i++)
                     {
-                        <option value="@genre.Id">@genre.Name</option>
+                        var track = initialTracks[i];
+                        <div class="album-track-card" data-album-track>
+                            <div class="album-track-top">
+                                <span class="album-track-badge" data-track-number>Bài @(i + 1)</span>
+                                <input type="text" class="form-control" name="Tracks[@i].Title" value="@track.Title"
+                                       minlength="2" maxlength="160" placeholder="Tên bài hát..."
+                                       data-track-field="Title" data-album-required />
+                                <button type="button" class="artist-remove-btn" aria-label="Xóa bài hát này"
+                                        title="Xóa bài" data-album-remove-track hidden="@(initialTracks.Count <= 2)">×</button>
+                            </div>
+                            <span class="field-validation" data-valmsg-for="Tracks[@i].Title"></span>
+                            <div class="album-track-files">
+                                <div class="field mb-0">
+                                    <label>Tệp FLAC gốc</label>
+                                    <input type="file" class="form-control" name="Tracks[@i].FlacFile"
+                                           accept=".flac,audio/flac" data-track-field="FlacFile" data-album-required />
+                                    <span class="field-validation" data-valmsg-for="Tracks[@i].FlacFile"></span>
+                                </div>
+                                <div class="field mb-0">
+                                    <label>Lời đồng bộ (.lrc) <span class="optional-label">· Tùy chọn</span></label>
+                                    <input type="file" class="form-control" name="Tracks[@i].LyricsFile"
+                                           accept=".lrc,.txt,text/plain" data-track-field="LyricsFile" />
+                                    <span class="field-validation" data-valmsg-for="Tracks[@i].LyricsFile"></span>
+                                </div>
+                            </div>
+                            <div class="track-detect-row" data-track-detect hidden></div>
+                            <details class="track-extra-box">
+                                <summary>Nghệ sĩ riêng cho bài này (tùy chọn)</summary>
+                                <div class="field mb-0">
+                                    <label>Nghệ sĩ riêng <span class="optional-label">· Để trống dùng nghệ sĩ Album</span></label>
+                                    <input type="text" class="form-control" name="Tracks[@i].Artist" value="@track.Artist"
+                                           maxlength="120" placeholder="Nhập nghệ sĩ riêng cho bài này" data-track-field="Artist" />
+                                    <span class="field-validation" data-valmsg-for="Tracks[@i].Artist"></span>
+                                </div>
+                            </details>
+                        </div>
                     }
-                </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label asp-for="CoverFile">Ảnh bìa phát hành <span class="optional-label">· Không bắt buộc</span></label>
+                <input class="form-control" asp-for="CoverFile" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" data-cover-input />
+                <span asp-validation-for="CoverFile" class="field-validation"></span>
+                <div class="media-detect-box" data-cover-detect hidden>
+                    <img class="media-detect-thumb" data-cover-preview alt="Xem trước ảnh bìa" width="56" height="56" hidden />
+                    <div class="media-detect-text">
+                        <strong data-cover-detect-title></strong>
+                        <small data-cover-detect-note></small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label id="genre-group-label">Thể loại</label>
+                <div class="genre-picker">
+                    <div class="genre-chip-grid" role="radiogroup" aria-labelledby="genre-group-label">
+                        @foreach (var genre in Model.Genres)
+                        {
+                            var isSelected = Model.GenreId == genre.Id;
+                            <label class="genre-chip">
+                                <input type="radio" name="GenreId" value="@genre.Id" checked="@isSelected" required />
+                                <span>@genre.Name</span>
+                            </label>
+                        }
+                    </div>
+                </div>
                 <span asp-validation-for="GenreId" class="field-validation"></span>
             </div>
-            <div class="field">
-                <label asp-for="FlacFile">Tệp FLAC gốc</label>
-                <input class="form-control" asp-for="FlacFile" type="file" accept=".flac,audio/flac" required />
-                <span asp-validation-for="FlacFile" class="field-validation"></span>
-                <small class="field-help">FLAC, tối đa 50 MB, tối đa 30 phút. Hệ thống tự đọc thời lượng và tạo MP3 128 kbps / 320 kbps.</small>
-            </div>
-            <div class="field">
-                <label asp-for="CoverFile">Ảnh bìa <span class="optional-label">· Không bắt buộc</span></label>
-                <input class="form-control" asp-for="CoverFile" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" />
-                <span asp-validation-for="CoverFile" class="field-validation"></span>
-                <small class="field-help">PNG hoặc JPG, tối đa 2 MB. Ảnh bạn chọn được ưu tiên; để trống sẽ tự lấy bìa có sẵn trong FLAC, nếu có.</small>
-            </div>
+
             <h3 class="information-heading">Quyền sử dụng nội dung</h3>
             <div class="field">
                 <label asp-for="RightsHolder">Chủ thể nắm giữ quyền / đơn vị ủy quyền</label>
-                <input class="form-control" asp-for="RightsHolder" required minlength="2" maxlength="160" />
+                <div class="quick-presets" role="group" aria-label="Chọn nhanh chủ thể quyền">
+                    <button type="button" class="preset-chip" data-rights-holder-preset="artist">Theo nghệ sĩ chính</button>
+                    <button type="button" class="preset-chip" data-rights-holder-preset="distributor" data-distributor-name="@Model.Source.Name">Theo đơn vị phát hành (@Model.Source.Name)</button>
+                </div>
+                <input class="form-control" asp-for="RightsHolder" required minlength="2" maxlength="160"
+                       placeholder="VD: ℗ @DateTimeOffset.UtcNow.Year Tên nghệ sĩ hoặc công ty sở hữu" data-rights-holder-input />
                 <span asp-validation-for="RightsHolder" class="field-validation"></span>
             </div>
             <div class="field">
                 <label asp-for="RightsEvidence">Căn cứ và phạm vi quyền sử dụng</label>
-                <textarea class="form-control" asp-for="RightsEvidence" rows="5" required minlength="10" maxlength="2000"
-                          placeholder="Mô tả căn cứ sở hữu hoặc ủy quyền để phát trực tuyến. Nêu thêm căn cứ cho phép tải xuống nếu cấp quyền này."></textarea>
+                <div class="quick-presets" role="group" aria-label="Chọn nhanh căn cứ quyền">
+                    <button type="button" class="preset-chip"
+                            data-rights-evidence-preset="Bản thu âm gốc do nghệ sĩ trực tiếp sản xuất, nắm giữ 100% quyền sở hữu và cấp quyền phát trực tuyến trên Soul Signal.">
+                        Bản thu gốc tự sản xuất
+                    </button>
+                    <button type="button" class="preset-chip"
+                            data-rights-evidence-preset="Đơn vị phân phối được nghệ sĩ / hãng đĩa ủy quyền hợp pháp để phát hành và phát trực tuyến bản ghi này trên Soul Signal.">
+                        Ủy quyền từ nghệ sĩ / hãng đĩa
+                    </button>
+                    <button type="button" class="preset-chip"
+                            data-rights-evidence-preset="Bản cover / remix đã có giấy phép sử dụng từ chủ sở hữu tác phẩm gốc và được phép phát trực tuyến trên Soul Signal.">
+                        Cover / Remix đã cấp phép
+                    </button>
+                </div>
+                <textarea class="form-control" asp-for="RightsEvidence" rows="3" required minlength="10" maxlength="2000"
+                          placeholder="Chọn nhanh mẫu phía trên hoặc nhập chi tiết hợp đồng / căn cứ quyền..." data-rights-evidence-input></textarea>
                 <span asp-validation-for="RightsEvidence" class="field-validation"></span>
                 <small class="field-help">Chỉ nhà phân phối của bài và admin xem được thông tin này.</small>
             </div>
             <label class="checkbox-field checkbox-multiline">
                 <input asp-for="AcceptRights" required />
-                <span>Tôi xác nhận có quyền cung cấp nội dung để phát trực tuyến theo
-                    <a asp-controller="Home" asp-action="Policy">chính sách Soul Signal</a>.</span>
+                <span>Tôi đồng ý với <a asp-controller="Home" asp-action="Policy">chính sách bản quyền của Soul Signal</a>.</span>
             </label>
             <span asp-validation-for="AcceptRights" class="field-validation"></span>
-            <label class="checkbox-field checkbox-multiline">
-                <input asp-for="AllowDownload" />
-                <span>Tôi xác nhận có quyền cho phép người nghe VIP tải tệp FLAC sau khi bài được duyệt.</span>
-            </label>
             <p class="scope-note">Tải tệp xong, hệ thống tiếp tục chuyển mã và lấy ảnh bìa trước khi gửi admin.</p>
+            @* Thanh tiến độ xuất hiện khi JavaScript bắt đầu gửi và đọc trạng thái từ máy chủ. *@
             <div class="upload-progress" data-upload-progress hidden>
                 <div class="upload-progress-heading"><strong data-upload-phase>Đang chuẩn bị</strong><span data-upload-number></span></div>
                 <progress data-upload-meter max="100" value="0" aria-label="Tiến độ tải nhạc"></progress>
                 <p data-upload-message role="status" aria-live="polite">Đang chuẩn bị tải tệp.</p>
                 <button class="text-button upload-cancel" type="button" data-upload-cancel>Hủy tải lên</button>
             </div>
-            <button class="button button-primary button-full" type="submit">
-                Xử lý nhạc và gửi xét duyệt <svg class="icon"><use href="#i-arrow" /></svg>
+            <button class="button button-primary button-full" type="submit" data-upload-submit>
+                <span data-submit-label>@(Model.IsAlbum ? "Xử lý Album và gửi xét duyệt" : "Xử lý nhạc và gửi xét duyệt")</span>
+                <svg class="icon"><use href="#i-arrow" /></svg>
             </button>
         </form>
     </section>
-    <aside class="workflow-aside">
-        <p class="eyebrow">TỪ NHÀ PHÂN PHỐI ĐẾN NGƯỜI NGHE</p>
-        <h2>Gửi bản nhạc.<br />Theo dõi kết quả.</h2>
-        <ol class="workflow-steps">
-            <li>Tải FLAC gốc và nhập thông tin bài hát.</li>
-            <li>Hệ thống đọc thời lượng, tạo MP3 128/320 kbps rồi lưu bài chờ duyệt.</li>
-            <li>Admin nghe thử và kiểm tra thông tin quyền sử dụng.</li>
-            <li>Xem kết quả và phản hồi trong mục Nhạc đã gửi.</li>
-        </ol>
-        <p class="scope-note">Tài khoản thuộc @Model.Source.Name. Bạn không thể gửi bài thay cho nguồn phân phối khác.</p>
-        <p class="scope-note">Mã dạng SS-TRACK-000001 dùng để theo dõi trong Soul Signal, không phải ISRC hoặc chứng nhận bản quyền.</p>
-        <p class="scope-note">Nếu trang tải lại sau lỗi, hãy chọn lại các tệp trước khi gửi.</p>
-    </aside>
 </div>
 @section Scripts {
     <script src="~/js/upload-progress.js" asp-append-version="true" defer></script>

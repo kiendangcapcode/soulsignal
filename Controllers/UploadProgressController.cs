@@ -6,10 +6,12 @@ using SoulSignal.Services;
 
 namespace SoulSignal.Controllers;
 
+// Chỉ người có quyền tải nhạc được tạo và theo dõi lượt xử lý.
 [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Distributor)]
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public class UploadProgressController(UploadProgressStore progress) : Controller
 {
+    // Tạo mã theo dõi cho tài khoản trước khi giao diện gửi tệp lên.
     [HttpPost]
     public IActionResult Start()
     {
@@ -18,6 +20,7 @@ public class UploadProgressController(UploadProgressStore progress) : Controller
             : Json(new { uploadId = id });
     }
 
+    // Trả trạng thái mới nhất cho lượt còn hiệu lực của chính người gọi.
     [HttpGet]
     public IActionResult Status(string id)
     {
@@ -25,6 +28,7 @@ public class UploadProgressController(UploadProgressStore progress) : Controller
         return state is null ? NotFound() : Json(state);
     }
 
+    // Phát tín hiệu hủy để bước xử lý đang chạy có thể dừng qua token đã liên kết.
     [HttpPost]
     public IActionResult Cancel(string id)
     {

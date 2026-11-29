@@ -25,6 +25,7 @@
         <a class="inline-link" asp-controller="Admin" asp-action="Import">Nhập gói thủ công bằng tài khoản admin ↗</a>
     </div>
 </section>
+@* Các số liệu tổng hợp được tính tại controller và đưa vào AdminDashboardViewModel. *@
 <div class="stat-grid">
     <div class="stat-card">
         <span>Tài khoản</span>
@@ -34,7 +35,7 @@
     <div class="stat-card">
         <span>Nguồn phân phối</span>
         <strong data-testid="distributor-count">@Model.DistributorCount</strong>
-        <small>Đơn vị giả lập trong dữ liệu</small>
+        <small>Đơn vị phân phối đang hoạt động</small>
     </div>
     <div class="stat-card">
         <span>Bài đã duyệt</span>

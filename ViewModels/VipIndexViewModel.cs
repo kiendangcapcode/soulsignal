@@ -2,6 +2,7 @@ using SoulSignal.Models;
 
 namespace SoulSignal.ViewModels;
 
+// Trang VIP nhận gói, hạn thuê bao, đơn gần đây và điều kiện mở thanh toán mô phỏng.
 public class VipIndexViewModel
 {
     public VipPlan? Plan { get; init; }
@@ -15,5 +16,6 @@ public class VipIndexViewModel
 public record VipOrderViewModel(int Id, string PlanName, decimal Amount, DateTimeOffset CreatedAt,
     DateTimeOffset ExpiresAt, DemoOrderStatus Status)
 {
+    // Mã dùng để đối chiếu nội dung chuyển khoản mô phỏng với đơn.
     public string Code => $"SSVIP{Id:000000}";
 }

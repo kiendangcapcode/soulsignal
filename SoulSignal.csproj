@@ -18,6 +18,7 @@
     <!-- Local test imports stay in the workspace media folders. -->
     <Content Include="Media\Audio\**\*" Exclude="Media\Audio\local-demo-*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Media\Covers\**\*" Exclude="Media\Covers\local-demo-*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Media\Lyrics\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

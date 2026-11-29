@@ -1,5 +1,6 @@
 @model (int? Id, string? Title, bool IsFavorite)
 @{
+    // Nút trên thanh phát nhận ID bài sau khi người dùng chọn một bài.
     var inPlayer = !Model.Id.HasValue;
     var buttonClass = inPlayer ? "player-icon favorite-button" : "favorite-button favorite-button-outline";
     var returnUrl = Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString;
@@ -8,6 +9,7 @@
 {
     <form class="favorite-form" asp-controller="Favorites" asp-action="Set" method="post" data-favorite-form>
         <input type="hidden" name="id" value="@Model.Id" />
+        @* Gửi trạng thái đích để action biết cần lưu hay bỏ lưu bài. *@
         <input type="hidden" name="isFavorite" value="@(Model.IsFavorite ? "false" : "true")" />
         <input type="hidden" name="returnUrl" value="@returnUrl" />
         <button class="@buttonClass" type="submit" data-favorite-button

@@ -1,3 +1,42 @@
+<section class="player-stage" data-player-stage hidden aria-label="Sóng nhạc và lời bài hát đồng bộ">
+    <div class="player-stage-inner">
+        <header class="player-stage-header">
+            <div class="player-stage-meta">
+                <img data-stage-cover alt="" width="48" height="48" />
+                <div class="player-stage-titles">
+                    <span class="stage-live-badge" data-stage-status>
+                        <span class="stage-live-dot" aria-hidden="true"></span>
+                        <span data-stage-status-text>Sóng nhạc thời gian thực</span>
+                    </span>
+                    <strong data-stage-title></strong>
+                    <small data-stage-artist></small>
+                </div>
+            </div>
+            <div class="player-stage-actions">
+                <button type="button" class="player-icon" data-stage-close aria-label="Thu gọn sóng nhạc và lời" title="Thu gọn">
+                    <svg class="icon" aria-hidden="true"><use href="#i-player-chevron" /></svg>
+                </button>
+            </div>
+        </header>
+        <div class="player-stage-grid">
+            <div class="visualizer-panel" data-visualizer-panel="stage">
+                <div class="visualizer-glow" data-visualizer-glow="stage" aria-hidden="true"></div>
+                <canvas class="visualizer-canvas" data-wave-canvas="stage" aria-label="Biểu đồ sóng nhạc trực tiếp"></canvas>
+                <p class="visualizer-hint" data-visualizer-hint="stage">Đang chờ tín hiệu âm thanh…</p>
+            </div>
+            <div class="lyrics-panel" data-lyrics-panel="stage">
+                <div class="lyrics-panel-head">
+                    <span class="eyebrow">LỜI BÀI HÁT ĐỒNG BỘ</span>
+                    <span class="lyrics-sync-pill" data-lyrics-badge="stage">LRC</span>
+                </div>
+                <div class="lyrics-viewport" data-lyrics-viewport="stage" tabindex="0" aria-live="off">
+                    <p class="lyrics-empty">Chọn một bài hát để xem lời đồng bộ.</p>
+                </div>
+                <button type="button" class="lyrics-recenter" data-lyrics-recenter="stage" hidden>Về câu đang hát</button>
+            </div>
+        </div>
+    </div>
+</section>
 <section class="site-player" data-site-player hidden aria-label="Thanh phát nhạc">
     <div class="player-track">
         <img data-player-cover alt="" width="52" height="52" />
@@ -5,6 +44,7 @@
             <a data-player-title></a>
             <span data-player-artist></span>
         </div>
+        <canvas class="player-mini-wave" data-wave-canvas="mini" width="96" height="30" aria-hidden="true"></canvas>
         @if (User.IsInRole(AppRoles.Listener) || User.Identity?.IsAuthenticated != true)
         {
             <div data-player-favorite>
@@ -30,6 +70,11 @@
         <span data-player-duration>0:00</span>
     </div>
     <div class="player-tools">
+        <button type="button" class="stage-toggle-btn" data-player-stage-toggle aria-expanded="false"
+                aria-label="Mở sóng nhạc và lời đồng bộ" title="Sóng nhạc & Lời đồng bộ">
+            <svg class="icon" aria-hidden="true"><use href="#i-player-wave" /></svg>
+            <span>Lời &amp; Sóng</span>
+        </button>
         <partial name="_QualityPicker" model="true" />
         <a class="player-icon" data-player-download hidden aria-label="Tải FLAC" title="Tải FLAC">
             <svg class="icon" aria-hidden="true"><use href="#i-player-download" /></svg>
@@ -45,6 +90,7 @@
             <svg class="icon" aria-hidden="true"><use href="#i-player-close" /></svg>
         </button>
     </div>
+    @* JavaScript gán nguồn phát vào phần tử audio này khi người dùng chọn bài. *@
     <audio data-player-audio preload="none" controlslist="nodownload"></audio>
 </section>
 @if (User.IsInRole(AppRoles.Listener))

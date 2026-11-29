@@ -1,7 +1,9 @@
 using SoulSignal.Models;
+using SoulSignal.Services;
 
 namespace SoulSignal.ViewModels;
 
+// Dữ liệu chung cho danh mục và yêu thích, gồm kết quả, bộ lọc và trạng thái phát.
 public class CatalogViewModel
 {
     public IReadOnlyList<Song> Songs { get; set; } = [];
@@ -14,9 +16,11 @@ public class CatalogViewModel
     public bool HasActiveVip { get; set; }
 }
 
+// Các cờ giúp Razor tạo nút phát, tải và yêu thích phù hợp với từng bài.
 public record PlaybackLinkViewModel(
     Song Song, bool CanStreamFlac, bool CanDownloadFlac, bool Compact, bool HasFlac, bool IsFavorite = false);
 
+// Trang chi tiết nhận thông tin bài và quyền phát hoặc tải đã được tính trước.
 public class SongDetailsViewModel
 {
     public Song Song { get; set; } = null!;
@@ -24,8 +28,11 @@ public class SongDetailsViewModel
     public bool CanStreamFlac { get; set; }
     public bool CanDownloadFlac { get; set; }
     public bool IsFavorite { get; set; }
+    public LyricsPayload Lyrics { get; set; } = LyricsPayload.Empty;
+    public bool CanEditLyrics { get; set; }
 }
 
+// Số lượng theo trạng thái và danh sách bài gần đây cho trang quản trị.
 public class AdminDashboardViewModel
 {
     public int UserCount { get; set; }

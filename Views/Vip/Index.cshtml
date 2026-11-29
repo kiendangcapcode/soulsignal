@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Soul Signal VIP";
     var vietnamese = CultureInfo.GetCultureInfo("vi-VN");
+    // Hiện lối quay lại đơn đang chờ để người nghe tiếp tục đơn đã tạo.
     var pending = Model.Orders.FirstOrDefault(order => order.Status == DemoOrderStatus.Pending);
 }
 <div class="auth-layout vip-plan-layout">
@@ -52,16 +53,17 @@
             }
             if (Model.CheckoutEnabled && pending is not null)
             {
-                <p class="auth-subtitle">Bạn có đơn <strong>@pending.Code</strong> đang chờ chuyển khoản mô phỏng.</p>
-                <a class="button button-primary button-full" asp-action="Checkout" asp-route-id="@pending.Id">Tiếp tục đơn đang chờ</a>
+                <p class="auth-subtitle">Bạn có đơn <strong>@pending.Code</strong> đang chờ thanh toán qua VietQR.</p>
+                <a class="button button-primary button-full" asp-action="Checkout" asp-route-id="@pending.Id">Tiếp tục thanh toán</a>
             }
             else if (Model.CheckoutEnabled && Model.Plan is { } availablePlan)
             {
-                <p class="auth-subtitle">Tạo đơn và thử chuyển khoản trên bản demo. Gói có hiệu lực ngay khi xác nhận giao dịch thành công.</p>
+                <p class="auth-subtitle">Thanh toán nhanh bằng mã VietQR 24/7. Gói VIP kích hoạt ngay sau khi xác nhận giao dịch.</p>
+                @* RequestId giúp nhận ra cùng một yêu cầu tạo đơn khi form được gửi lại. *@
                 <form asp-controller="Vip" asp-action="Start" method="post">
                     <input type="hidden" name="requestId" value="@Model.RequestId" />
                     <input type="hidden" name="planId" value="@availablePlan.Id" />
-                    <button class="button button-primary button-full" type="submit">Tạo đơn đăng ký VIP</button>
+                    <button class="button button-primary button-full" type="submit">Đăng ký VIP ngay</button>
                 </form>
             }
             else

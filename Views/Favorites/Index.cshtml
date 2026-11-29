@@ -20,6 +20,7 @@
     </div>
 
     <ul class="favorites-list" hidden="@(Model.Songs.Count == 0)">
+        @* JavaScript dùng dấu data-favorite-row để ẩn bài đã bỏ lưu và cập nhật số bài ngay tại trang. *@
         @foreach (var song in Model.Songs)
         {
             var hasFlac = Model.FlacSongIds.Contains(song.Id);
@@ -28,7 +29,7 @@
                 <img class="favorite-cover" src="@song.CoverPath" alt="" width="48" height="48" loading="lazy" />
                 <div class="favorite-song">
                     <a asp-controller="Songs" asp-action="Details" asp-route-id="@song.Id" title="@song.Title">@song.Title</a>
-                    <a class="artist-link" asp-controller="Home" asp-action="Index" asp-route-artist="@song.Artist" asp-fragment="catalog" title="@song.Artist">@song.Artist</a>
+                    <partial name="_ArtistLinks" model="song.Artist" />
                 </div>
                 <span class="song-duration">@($"{song.DurationSeconds / 60}:{song.DurationSeconds % 60:00}")</span>
                 <partial name="_PlaybackLink" model="new PlaybackLinkViewModel(song, canStreamFlac, canStreamFlac && song.AllowDownload, Compact: true, HasFlac: hasFlac, IsFavorite: true)" />

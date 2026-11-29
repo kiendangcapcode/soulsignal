@@ -1,0 +1,15 @@
+@model string
+@using SoulSignal.Services
+@{
+    var credits = ArtistCredits.Parse(Model);
+    var primary = credits.Where(x => !x.IsFeatured).ToList();
+    var featured = credits.Where(x => x.IsFeatured).ToList();
+}
+@if (credits.Count == 0)
+{
+    <span>@Model</span>
+}
+else
+{
+    <span class="artist-links" title="@Model">@for (var i = 0; i < primary.Count; i++){if (i > 0){<text>, </text>}<a class="artist-link" asp-controller="Home" asp-action="Index" asp-route-artist="@primary[i].Name" asp-fragment="catalog">@primary[i].Name</a>}@if (featured.Count > 0){<span class="artist-feat"> feat. </span>@for (var i = 0; i < featured.Count; i++){if (i > 0){<text>, </text>}<a class="artist-link" asp-controller="Home" asp-action="Index" asp-route-artist="@featured[i].Name" asp-fragment="catalog">@featured[i].Name</a>}}</span>
+}

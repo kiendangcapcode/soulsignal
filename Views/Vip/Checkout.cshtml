@@ -1,16 +1,20 @@
 @model VipOrderViewModel
 @using System.Globalization
 @{
-    ViewData["Title"] = $"Đơn VIP {Model.Code}";
+    ViewData["Title"] = $"Thanh toán đơn {Model.Code}";
     var vietnamese = CultureInfo.GetCultureInfo("vi-VN");
+    // Chuyển thời điểm hết hạn sang giờ Việt Nam để hiển thị.
     var localExpiresAt = Model.ExpiresAt.ToOffset(TimeSpan.FromHours(7));
+    var bankAccountNumber = "088820269999";
+    var bankAccountDisplay = "0888 2026 9999";
+    var amountRaw = ((long)Model.Amount).ToString(CultureInfo.InvariantCulture);
 }
 <section class="vip-checkout" aria-labelledby="vip-checkout-title">
     <a class="back-link" asp-action="Index">← Gói VIP</a>
     <header class="vip-checkout-heading">
-        <p class="eyebrow">ĐĂNG KÝ VIP</p>
-        <h1 id="vip-checkout-title">Chuyển khoản mô phỏng</h1>
-        <p>Dùng bản demo để thử xác nhận chuyển khoản và kích hoạt gói. Giao dịch chỉ ghi nhận trong Soul Signal.</p>
+        <p class="eyebrow">CỔNG THANH TOÁN · VIETQR 24/7</p>
+        <h1 id="vip-checkout-title">Thanh toán gói VIP</h1>
+        <p>Quét mã QR bằng ứng dụng ngân hàng hoặc chuyển khoản đúng nội dung để kích hoạt gói tự động.</p>
     </header>
     @if (TempData["VipSuccess"] is string success)
     {
@@ -20,46 +24,124 @@
     {
         <div class="validation-summary p-3 mb-3" role="alert">@error</div>
     }
-    <div class="vip-checkout-grid">
-        <section class="auth-card" aria-labelledby="vip-order-title">
-            <header class="vip-order-heading">
-                <h2 id="vip-order-title">Thông tin đơn</h2>
-                <partial name="_OrderStatus" model="Model.Status" />
-            </header>
-            <dl class="vip-payment-details">
-                <div><dt>Gói đăng ký</dt><dd>@Model.PlanName</dd></div>
-                <div><dt>Mã đơn</dt><dd>@Model.Code</dd></div>
-                <div><dt>Số tiền</dt><dd class="vip-payment-amount">@Model.Amount.ToString("N0", vietnamese) đ</dd></div>
-                <div><dt>Nội dung chuyển khoản</dt><dd><code>@Model.Code</code></dd></div>
-                <div>
-                    <dt>Hạn chuyển khoản</dt>
-                    <dd><time datetime="@localExpiresAt.ToString("O", CultureInfo.InvariantCulture)">@localExpiresAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time> (giờ Việt Nam)</dd>
+
+    @if (Model.Status == DemoOrderStatus.Pending)
+    {
+        <div class="vip-checkout-grid vip-qr-layout">
+            <section class="auth-card vip-qr-card" aria-labelledby="vip-qr-title">
+                <div class="vietqr-brand-bar">
+                    <span class="vietqr-logo"><strong>VietQR</strong> · NAPAS 247</span>
+                    <span class="vip-timer-pill" data-vip-countdown data-expires-at="@Model.ExpiresAt.ToString("O", CultureInfo.InvariantCulture)">15:00</span>
                 </div>
-            </dl>
-        </section>
-        <section class="auth-card vip-actions" aria-labelledby="vip-payment-title">
-            @if (Model.Status == DemoOrderStatus.Pending)
-            {
-                <h2 id="vip-payment-title">Xác nhận giao dịch</h2>
-                <p class="auth-subtitle">Chọn kết quả để thử. Gói VIP bắt đầu khi hệ thống ghi nhận chuyển khoản thành công.</p>
-                <form asp-controller="Vip" asp-action="Simulate" asp-route-id="@Model.Id" method="post" class="d-grid gap-2">
-                    <button class="button button-primary" type="submit" name="succeeded" value="true">Mô phỏng đã nhận tiền</button>
-                    <button class="button button-outline" type="submit" name="succeeded" value="false">Mô phỏng giao dịch thất bại</button>
+                <div class="vietqr-frame">
+                    <canvas class="vietqr-canvas" data-vietqr-canvas
+                            data-qr-seed="VIETQR|MB|@bankAccountNumber|@amountRaw|@Model.Code"
+                            width="220" height="220"
+                            aria-label="Mã QR thanh toán cho đơn @Model.Code"></canvas>
+                    <span class="vietqr-scanline" aria-hidden="true"></span>
+                </div>
+                <h2 id="vip-qr-title" class="vietqr-caption">Mở app ngân hàng và quét mã</h2>
+                <p class="vietqr-sub">Hỗ trợ Vietcombank, MB Bank, Techcombank, BIDV, MoMo, ZaloPay…</p>
+                <div class="vip-checking-banner" data-vip-checking hidden role="status" aria-live="polite">
+                    <span class="vip-spinner" aria-hidden="true"></span>
+                    <span>Đang kiểm tra giao dịch chuyển khoản với ngân hàng…</span>
+                </div>
+                <form asp-controller="Vip" asp-action="Simulate" asp-route-id="@Model.Id" method="post" class="vip-pay-actions" data-vip-pay-form>
+                    <button class="button button-primary button-full" type="submit" name="succeeded" value="true" data-vip-confirm>
+                        Tôi đã chuyển khoản
+                    </button>
+                    <button class="button button-outline button-full" type="submit" name="succeeded" value="false" data-vip-cancel>
+                        Hủy giao dịch
+                    </button>
                 </form>
-            }
-            else if (Model.Status == DemoOrderStatus.Succeeded)
-            {
-                <h2 id="vip-payment-title">Đơn đã thanh toán</h2>
-                <p class="auth-subtitle">Xem thời hạn sử dụng hiện tại trong mục Gói VIP.</p>
-                <a class="button button-primary button-full" asp-action="Index">Xem gói VIP</a>
-                <p class="auth-switch"><a asp-controller="Home" asp-action="Index">Khám phá bài hát ↗</a></p>
-            }
-            else
-            {
-                <h2 id="vip-payment-title">@(Model.Status == DemoOrderStatus.Expired ? "Đơn đã hết hạn" : "Giao dịch thất bại")</h2>
-                <p class="auth-subtitle">Quay lại trang Gói VIP để tạo đơn mới.</p>
-                <a class="button button-primary button-full" asp-action="Index">Trở về Gói VIP</a>
-            }
-        </section>
-    </div>
+            </section>
+
+            <section class="auth-card" aria-labelledby="vip-order-title">
+                <header class="vip-order-heading">
+                    <h2 id="vip-order-title">Thông tin chuyển khoản</h2>
+                    <partial name="_OrderStatus" model="Model.Status" />
+                </header>
+                <dl class="vip-payment-details">
+                    <div>
+                        <dt>Ngân hàng</dt>
+                        <dd><strong>MB Bank</strong> · Ngân hàng Quân Đội</dd>
+                    </div>
+                    <div>
+                        <dt>Chủ tài khoản</dt>
+                        <dd><strong>CONG TY TNHH SOUL SIGNAL</strong></dd>
+                    </div>
+                    <div>
+                        <dt>Số tài khoản</dt>
+                        <dd class="vip-copy-cell">
+                            <code>@bankAccountDisplay</code>
+                            <button type="button" class="vip-copy-btn" data-copy-value="@bankAccountNumber">Sao chép</button>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Số tiền</dt>
+                        <dd class="vip-copy-cell">
+                            <span class="vip-payment-amount">@Model.Amount.ToString("N0", vietnamese) đ</span>
+                            <button type="button" class="vip-copy-btn" data-copy-value="@amountRaw">Sao chép</button>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Nội dung chuyển khoản</dt>
+                        <dd class="vip-copy-cell">
+                            <code class="vip-transfer-code">@Model.Code</code>
+                            <button type="button" class="vip-copy-btn" data-copy-value="@Model.Code">Sao chép</button>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Gói đăng ký</dt>
+                        <dd>@Model.PlanName</dd>
+                    </div>
+                    <div>
+                        <dt>Hạn thanh toán</dt>
+                        <dd><time datetime="@localExpiresAt.ToString("O", CultureInfo.InvariantCulture)">@localExpiresAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time> (giờ Việt Nam)</dd>
+                    </div>
+                </dl>
+                <p class="vip-transfer-tip">Vui lòng giữ nguyên <strong>nội dung chuyển khoản</strong> để hệ thống tự động kích hoạt gói VIP ngay sau khi nhận tiền.</p>
+            </section>
+        </div>
+    }
+    else
+    {
+        <div class="vip-checkout-grid">
+            <section class="auth-card" aria-labelledby="vip-order-title">
+                <header class="vip-order-heading">
+                    <h2 id="vip-order-title">Chi tiết đơn hàng</h2>
+                    <partial name="_OrderStatus" model="Model.Status" />
+                </header>
+                <dl class="vip-payment-details">
+                    <div><dt>Gói đăng ký</dt><dd>@Model.PlanName</dd></div>
+                    <div><dt>Mã đơn</dt><dd><code>@Model.Code</code></dd></div>
+                    <div><dt>Số tiền</dt><dd class="vip-payment-amount">@Model.Amount.ToString("N0", vietnamese) đ</dd></div>
+                    <div>
+                        <dt>Hạn thanh toán</dt>
+                        <dd><time datetime="@localExpiresAt.ToString("O", CultureInfo.InvariantCulture)">@localExpiresAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time> (giờ Việt Nam)</dd>
+                    </div>
+                </dl>
+            </section>
+            <section class="auth-card vip-actions" aria-labelledby="vip-payment-title">
+                @if (Model.Status == DemoOrderStatus.Succeeded)
+                {
+                    <div class="vip-result-badge is-success" aria-hidden="true">✓</div>
+                    <h2 id="vip-payment-title">Thanh toán thành công</h2>
+                    <p class="auth-subtitle">Gói Soul Signal VIP đã được kích hoạt. Bạn có thể nghe và tải bản FLAC ngay bây giờ.</p>
+                    <a class="button button-primary button-full" asp-controller="Home" asp-action="Index">Nghe nhạc FLAC ngay ↗</a>
+                    <p class="auth-switch"><a asp-action="Index">Xem thời hạn gói VIP</a></p>
+                }
+                else
+                {
+                    <div class="vip-result-badge is-failed" aria-hidden="true">×</div>
+                    <h2 id="vip-payment-title">@(Model.Status == DemoOrderStatus.Expired ? "Mã QR đã hết hạn" : "Giao dịch đã hủy")</h2>
+                    <p class="auth-subtitle">Quay lại trang Gói VIP để tạo mã thanh toán mới.</p>
+                    <a class="button button-primary button-full" asp-action="Index">Tạo đơn mới</a>
+                }
+            </section>
+        </div>
+    }
 </section>
+@section Scripts {
+    <script src="~/js/vip-checkout.js" asp-append-version="true" defer></script>
+}

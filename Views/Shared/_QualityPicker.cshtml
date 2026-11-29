@@ -1,5 +1,6 @@
 @model bool
 @{
+    // Dùng cùng menu cho thanh phát và trang chi tiết. JavaScript cập nhật lựa chọn theo bài.
     var isPlayer = Model;
     var canViewVip = User.IsInRole(AppRoles.Listener) || User.Identity?.IsAuthenticated != true;
 }

@@ -4,11 +4,13 @@ namespace SoulSignal.Services;
 
 public class MediaUploadService(IWebHostEnvironment environment, AudioProcessingService audio)
 {
+    // Giới hạn riêng cho nhạc gốc và ảnh bìa, tính theo byte.
     public const long MaxFlac = 50 * 1024 * 1024;
-    public const long MaxCover = 2 * 1024 * 1024;
+    public const long MaxCover = 36 * 1024 * 1024;
 
     public async Task<List<(string Field, string Message)>> ValidateAsync(CreateSongViewModel model)
     {
+        // Gắn lỗi với tên trường để giao diện hiển thị ngay bên cạnh tệp cần sửa.
         var errors = new List<(string, string)>();
         await CheckAsync(model.FlacFile, nameof(model.FlacFile), ".flac", MaxFlac, errors);
         if (model.CoverFile is not null)
@@ -16,10 +18,21 @@ public class MediaUploadService(IWebHostEnvironment environment, AudioProcessing
         return errors;
     }
 
+    public async Task<List<(string Field, string Message)>> ValidateFilesAsync(
+        IReadOnlyList<(string Field, IFormFile? File)> flacFiles, IFormFile? coverFile)
+    {
+        var errors = new List<(string, string)>();
+        foreach (var (field, file) in flacFiles)
+            await CheckAsync(file, field, ".flac", MaxFlac, errors);
+        if (coverFile is not null)
+            await CheckAsync(coverFile, nameof(CreateSongViewModel.CoverFile), "image", MaxCover, errors);
+        return errors;
+    }
+
     private static async Task CheckAsync(IFormFile? file, string field, string kind, long limit,
         List<(string, string)> errors)
     {
-        if (file is null) return; // Required fields are handled by model validation.
+        if (file is null) return; // ViewModel chịu trách nhiệm báo lỗi cho các trường bắt buộc còn trống.
         if (file.Length <= 0 || file.Length > limit)
         {
             errors.Add((field, $"Tệp cần có nội dung và không vượt quá {limit / 1024 / 1024} MB."));
@@ -38,6 +51,7 @@ public class MediaUploadService(IWebHostEnvironment environment, AudioProcessing
             errors.Add((field, kind == "image" ? "Ảnh bìa chỉ nhận PNG hoặc JPG." : $"Cần đúng tệp {kind}."));
             return;
         }
+        // Đối chiếu chữ ký trong các byte đầu tệp với định dạng đã khai báo ở phần mở rộng.
         await using var stream = file.OpenReadStream();
         var header = new byte[12];
         var length = await stream.ReadAtLeastAsync(header, 12, throwOnEndOfStream: false);
@@ -55,7 +69,7 @@ public class MediaUploadService(IWebHostEnvironment environment, AudioProcessing
     public async Task<ProcessedAudio> ProcessFlacAsync(IFormFile file, CancellationToken cancellationToken = default,
         Action<MediaProcessingProgress>? reportProgress = null)
     {
-        // Do not rely on the controller having called form validation first.
+        // Kiểm tra FLAC ngay tại bước xử lý vì service có thể được gọi từ nhiều luồng nhập nhạc.
         var errors = new List<(string, string)>();
         await CheckAsync(file, "FlacFile", ".flac", MaxFlac, errors);
         if (errors.Count != 0) throw new MediaProcessingException(errors[0].Item2);
@@ -66,6 +80,7 @@ public class MediaUploadService(IWebHostEnvironment environment, AudioProcessing
         }
         catch
         {
+            // Thu hồi bản gốc đã lưu nếu quá trình chuyển mã thất bại hoặc bị hủy.
             DeleteCreatedFile(original);
             throw;
         }
@@ -73,6 +88,7 @@ public class MediaUploadService(IWebHostEnvironment environment, AudioProcessing
 
     public async Task<string> SaveAsync(IFormFile file, bool cover = false, CancellationToken cancellationToken = default)
     {
+        // Tách thư mục âm thanh và ảnh, tạo tên mới để các lượt tải cùng tên không ghi đè nhau.
         var directory = Path.Combine(environment.ContentRootPath, "Media", cover ? "Covers" : "Audio");
         Directory.CreateDirectory(directory);
         var name = Guid.NewGuid().ToString("N") + Path.GetExtension(file.FileName).ToLowerInvariant();
@@ -85,6 +101,7 @@ public class MediaUploadService(IWebHostEnvironment environment, AudioProcessing
         }
         catch
         {
+            // Xóa cả tệp sao chép dở khi lượt tải gặp lỗi.
             if (File.Exists(path)) File.Delete(path);
             throw;
         }
@@ -92,6 +109,7 @@ public class MediaUploadService(IWebHostEnvironment environment, AudioProcessing
 
     public void DeleteCreatedFile(string? name, bool cover = false)
     {
+        // Chỉ ghép tên tệp hợp lệ vào thư mục lưu tương ứng.
         if (string.IsNullOrEmpty(name) || Path.GetFileName(name) != name) return;
         var path = Path.Combine(environment.ContentRootPath, "Media", cover ? "Covers" : "Audio", name);
         if (File.Exists(path)) File.Delete(path);

@@ -38,3 +38,4 @@ Media/Audio/*
 !Media/Audio/afterglow.mp3
 !Media/Audio/quiet-orbit.mp3
 Media/Covers/
+Media/Lyrics/[0-9]*.lrc

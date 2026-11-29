@@ -40,11 +40,11 @@
             {
                 <p class="preserve-lines">@song.Description</p>
             }
-            <div class="audio-panel">
-                <label for="review-audio">NGHE THỬ BẢN MP3</label>
-                <audio id="review-audio" controls preload="metadata" src="@Url.Action("Stream", "Songs", new { id = song.Id })">
+            <div class="track-actions mb-3">
+                <audio id="review-audio" data-player-native controls preload="none" src="@Url.Action("Stream", "Songs", new { id = song.Id })">
                     Trình duyệt của bạn chưa hỗ trợ phát âm thanh.
                 </audio>
+                <partial name="_PlaybackLink" model="new PlaybackLinkViewModel(song, CanStreamFlac: false, CanDownloadFlac: false, Compact: false, HasFlac: !string.IsNullOrEmpty(song.FlacFileName), IsFavorite: false)" />
             </div>
             @if (!string.IsNullOrEmpty(song.HighQualityFileName))
             {
@@ -63,9 +63,9 @@
             <dl class="information-list">
                 <div><dt>Chủ thể quyền / đơn vị ủy quyền</dt><dd>@song.RightsHolder</dd></div>
                 <div><dt>Quyền tải FLAC cho VIP</dt><dd>@(song.AllowDownload ? "Đã xác nhận" : "Chưa cấp")</dd></div>
-                <div><dt>Mã theo dõi nội bộ</dt><dd>@song.ReferenceCode <small>· Không phải ISRC</small></dd></div>
-                <div><dt>Mã bản ghi nguồn giả lập</dt><dd>@(song.ExternalRecordingCode ?? "Không cung cấp")</dd></div>
-                <div><dt>Mã gói nguồn giả lập</dt><dd>@(song.ExternalReleaseCode ?? "Không cung cấp")</dd></div>
+                <div><dt>Mã theo dõi nội bộ</dt><dd>@song.ReferenceCode</dd></div>
+                <div><dt>Mã bản ghi (ISRC)</dt><dd>@(song.ExternalRecordingCode ?? "Không cung cấp")</dd></div>
+                <div><dt>Mã gói phát hành (UPC)</dt><dd>@(song.ExternalReleaseCode ?? "Không cung cấp")</dd></div>
                 <div><dt>Tài khoản gửi / tiếp nhận</dt><dd>@song.ImportedBy.DisplayName <small>· @song.ImportedBy.Email</small></dd></div>
                 <div><dt>Ngày gửi</dt><dd>@song.CreatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")</dd></div>
             </dl>
@@ -79,6 +79,7 @@
         {
             <h2>Kiểm tra trước khi công khai</h2>
             <p class="auth-subtitle">Đánh giá thông tin bài hát, tệp nghe thử và căn cứ quyền sử dụng.</p>
+            @* Hai quyết định gửi về cùng action xét duyệt. Máy chủ kiểm tra trạng thái và lý do. *@
             <form asp-controller="Admin" asp-action="ReviewSong" asp-route-id="@Model.Id" method="post">
                 <input asp-for="Id" type="hidden" />
                 <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>

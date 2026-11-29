@@ -6,23 +6,28 @@ using SoulSignal.Models;
 using SoulSignal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+// Kiểm tra token chống giả mạo cho các action thay đổi dữ liệu.
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+// Service nghiệp vụ được tạo theo yêu cầu. Kho tiến độ dùng chung giữa các yêu cầu upload và đọc trạng thái.
 builder.Services.AddScoped<MediaUploadService>();
 builder.Services.AddScoped<AudioProcessingService>();
+builder.Services.AddScoped<LyricsService>();
 builder.Services.AddScoped<VipEntitlements>();
 builder.Services.AddSingleton<UploadProgressStore>();
+// EF Core lấy chuỗi kết nối từ cấu hình và thử lại khi SQL Server gặp lỗi tạm thời.
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("DefaultConnection")
         ?? throw new InvalidOperationException("Chưa cấu hình ConnectionStrings:DefaultConnection."),
     sql => sql.EnableRetryOnFailure(3)));
+// Identity quản lý tài khoản, mật khẩu dạng băm và vai trò lưu qua EF Core.
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
         options.User.RequireUniqueEmail = true;
-        options.Password.RequiredLength = 10;
+        options.Password.RequiredLength = 6;
+        // Nới quy tắc thành phần mật khẩu để dùng được các tài khoản mẫu trong Development.
         if (builder.Environment.IsDevelopment())
         {
-            options.Password.RequiredLength = 6;
             options.Password.RequireDigit = false;
             options.Password.RequireLowercase = false;
             options.Password.RequireUppercase = false;
@@ -34,6 +39,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>()
     .AddDefaultTokenProviders();
+// Cookie giữ phiên đăng nhập. Cấu hình đường dẫn cho trường hợp cần đăng nhập hoặc thiếu quyền.
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = ".SoulSignal.Auth";
@@ -47,6 +53,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 var app = builder.Build();
+// Khi chạy demo, nâng cấp cấu trúc CSDL trước rồi mới tạo dữ liệu mẫu.
 if (app.Environment.IsDevelopment())
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -68,8 +75,10 @@ app.Use(async (context, next) =>
     await next(context);
 });
 app.UseRouting();
+// Xác định người dùng từ cookie trước khi kiểm tra quyền của action.
 app.UseAuthentication();
 app.UseAuthorization();
+// Phục vụ tệp tĩnh và định tuyến yêu cầu theo dạng Controller/Action/Id.
 app.MapStaticAssets();
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SoulSignal.Models;
 
-// A simulated distribution source; provisioned accounts are linked to one source.
+// Nguồn phân phối mô phỏng. Mỗi tài khoản nhà phân phối được gắn với một nguồn.
 public class Distributor
 {
     public int Id { get; set; }

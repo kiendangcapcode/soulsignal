@@ -14,6 +14,7 @@ public class ApplicationUserClaimsPrincipalFactory(
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
     {
         var identity = await base.GenerateClaimsAsync(user);
+        // Thêm tên hiển thị vào thông tin đăng nhập để giao diện đọc trực tiếp từ User.
         identity.AddClaim(new Claim("DisplayName", user.DisplayName));
         return identity;
     }

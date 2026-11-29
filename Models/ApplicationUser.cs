@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace SoulSignal.Models;
 
+// Bổ sung tên hiển thị và nguồn phân phối vào tài khoản ASP.NET Core Identity.
 public class ApplicationUser : IdentityUser
 {
     [Required, MaxLength(80)]
@@ -11,6 +12,7 @@ public class ApplicationUser : IdentityUser
     public Distributor? Distributor { get; set; }
 }
 
+// Dùng chung tên vai trò khi cấp quyền và kiểm tra action.
 public static class AppRoles
 {
     public const string Listener = "Listener";

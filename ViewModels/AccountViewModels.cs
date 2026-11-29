@@ -4,6 +4,7 @@ namespace SoulSignal.ViewModels;
 
 public class LoginViewModel
 {
+    // Ô Email nhận cả địa chỉ email lẫn tên đăng nhập ngắn.
     [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập hoặc email."), StringLength(256)]
     public string Email { get; set; } = string.Empty;
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu."), DataType(DataType.Password)]
@@ -19,8 +20,9 @@ public class RegisterViewModel
     public string DisplayName { get; set; } = string.Empty;
     [Required(ErrorMessage = "Vui lòng nhập email."), EmailAddress(ErrorMessage = "Email chưa đúng định dạng.")]
     public string Email { get; set; } = string.Empty;
-    [Required(ErrorMessage = "Vui lòng nhập mật khẩu."), StringLength(100, MinimumLength = 10,
-        ErrorMessage = "Mật khẩu cần từ 10 đến 100 ký tự."), DataType(DataType.Password)]
+    // Máy chủ kiểm tra độ dài và mật khẩu nhập lại trước khi tạo tài khoản.
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu."), StringLength(100, MinimumLength = 6,
+        ErrorMessage = "Mật khẩu cần từ 6 đến 100 ký tự."), DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
     [Required(ErrorMessage = "Vui lòng nhập lại mật khẩu."), DataType(DataType.Password),
         Compare(nameof(Password), ErrorMessage = "Hai mật khẩu chưa khớp.")]

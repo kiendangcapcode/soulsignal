@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SoulSignal.Models;
 
+// Thông tin gói dùng để lấy giá khi tạo đơn và thời lượng khi cấp VIP.
 public class VipPlan
 {
     public int Id { get; set; }
@@ -12,6 +13,7 @@ public class VipPlan
     public int DurationDays { get; set; }
 }
 
+// Một kỳ VIP của người nghe, có thời điểm bắt đầu và kết thúc.
 public class VipSubscription
 {
     public int Id { get; set; }
@@ -26,6 +28,7 @@ public class VipSubscription
 
 public enum DemoOrderStatus { Pending, Succeeded, Failed, Expired }
 
+// Đơn thanh toán mô phỏng lưu số tiền tại lúc tạo và mã nhận biết lần gửi lại.
 public class DemoOrder
 {
     public int Id { get; set; }

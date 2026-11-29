@@ -4,6 +4,7 @@ using SoulSignal.Models;
 
 namespace SoulSignal.Data;
 
+// Chuẩn bị tài khoản, nguồn, bài hát và gói VIP để chạy thử trong Development.
 public static class DemoData
 {
     public const string DemoPassword = "123456";
@@ -13,6 +14,7 @@ public static class DemoData
         var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
         var users = services.GetRequiredService<UserManager<ApplicationUser>>();
         var db = services.GetRequiredService<ApplicationDbContext>();
+        // Tạo các vai trò còn thiếu trước khi gán cho tài khoản mẫu.
         foreach (var role in new[] { AppRoles.Listener, AppRoles.Distributor, AppRoles.Admin })
             if (!await roles.RoleExistsAsync(role)) Check(await roles.CreateAsync(new IdentityRole(role)));
         await EnsureUserAsync(users, "listener@soulsignal.local", "Người nghe demo", AppRoles.Listener);
@@ -22,43 +24,96 @@ public static class DemoData
         var expiredListener = await EnsureUserAsync(users, "viphethan@soulsignal.local", "Người nghe VIP hết hạn", AppRoles.Listener);
         var admin = await EnsureUserAsync(users, "admin@soulsignal.local", "Quản trị Soul Signal", AppRoles.Admin);
 
+        // Ba nhà phân phối nhạc số phổ biến.
         var sources = new[]
         {
-            (Name: "DistroKite Demo", Code: "DKT-DEMO", Login: "distrokite", Inspiration: "DistroKid"),
-            (Name: "TuneKore Demo", Code: "TKR-DEMO", Login: "tunekore", Inspiration: "TuneCore"),
-            (Name: "CD Babi Demo", Code: "CDB-DEMO", Login: "cdbabi", Inspiration: "CD Baby"),
-            (Name: "RouteNoot Demo", Code: "RNT-DEMO", Login: "routenoot", Inspiration: "RouteNote"),
-            (Name: "Amusee Demo", Code: "AMS-DEMO", Login: "amusee", Inspiration: "Amuse"),
-            (Name: "Dittoo Demo", Code: "DTT-DEMO", Login: "dittoo", Inspiration: "Ditto Music")
+            (Name: "DistroKid", Code: "DKT", OldCode: "DKT-DEMO", Login: "distrokid", OldLogin: "distrokite",
+                Description: "Đơn vị phân phối nhạc số toàn cầu dành cho nghệ sĩ độc lập."),
+            (Name: "TuneCore", Code: "TKR", OldCode: "TKR-DEMO", Login: "tunecore", OldLogin: "tunekore",
+                Description: "Nền tảng phát hành và quản lý danh mục bản ghi nhạc số."),
+            (Name: "CD Baby", Code: "CDB", OldCode: "CDB-DEMO", Login: "cdbaby", OldLogin: "cdbabi",
+                Description: "Nhà phân phối nhạc độc lập và cấp phép bản quyền quốc tế.")
         };
         foreach (var source in sources)
-            if (!await db.Distributors.AnyAsync(x => x.Code == source.Code))
+        {
+            var existing = await db.Distributors.FirstOrDefaultAsync(x => x.Code == source.Code || x.Code == source.OldCode);
+            if (existing is null)
+            {
                 db.Distributors.Add(new Distributor
                 {
                     Name = source.Name,
                     Code = source.Code,
-                    Description = $"Nguồn demo hư cấu lấy cảm hứng từ {source.Inspiration} để minh họa phân phối nhạc."
+                    Description = source.Description
                 });
-        foreach (var name in new[] { "Electronic", "Ambient", "Lo-fi" })
+            }
+            else
+            {
+                existing.Name = source.Name;
+                existing.Code = source.Code;
+                existing.Description = source.Description;
+            }
+        }
+        var genreNames = new[]
+        {
+            "Electronic", "Ambient", "Lo-fi",
+            "V-Pop", "Pop", "Ballad", "Hip-Hop / Rap", "R&B / Soul",
+            "Indie", "Acoustic", "Dance / EDM", "Rock", "Alternative",
+            "Jazz", "Classical", "K-Pop", "J-Pop",
+            "Soundtrack / OST", "Trữ tình / Bolero", "Instrumental"
+        };
+        foreach (var name in genreNames)
             if (!await db.Genres.AnyAsync(x => x.Name == name)) db.Genres.Add(new Genre { Name = name });
         await db.SaveChangesAsync();
+
+        // Tra ID của nguồn vừa lưu để gắn tài khoản với đúng nguồn.
         var distributors = await db.Distributors.ToDictionaryAsync(x => x.Code, x => x.Id);
-        foreach (var source in sources)
-            await EnsureDistributorAsync(users, $"{source.Login}@soulsignal.local", source.Name, distributors[source.Code]);
+        var distrokidUser = await EnsureDistributorAsync(users, "distrokid@soulsignal.local", "distrokite@soulsignal.local", "DistroKid", distributors["DKT"]);
+        await EnsureDistributorAsync(users, "tunecore@soulsignal.local", "tunekore@soulsignal.local", "TuneCore", distributors["TKR"]);
+        await EnsureDistributorAsync(users, "cdbaby@soulsignal.local", "cdbabi@soulsignal.local", "CD Baby", distributors["CDB"]);
+
+        // Dọn 3 nguồn cũ không dùng nữa (chuyển bài đã gửi nếu có sang DistroKid để không mất dữ liệu).
+        var removedCodes = new[] { "RNT-DEMO", "AMS-DEMO", "DTT-DEMO" };
+        var removedLogins = new[] { "routenoot@soulsignal.local", "amusee@soulsignal.local", "dittoo@soulsignal.local" };
+        var removedDistributors = await db.Distributors.Where(x => removedCodes.Contains(x.Code)).ToListAsync();
+        if (removedDistributors.Count > 0)
+        {
+            var removedIds = removedDistributors.Select(x => x.Id).ToList();
+            var orphanedSongs = await db.Songs.Where(x => x.DistributorId != null && removedIds.Contains(x.DistributorId.Value)).ToListAsync();
+            foreach (var song in orphanedSongs) song.DistributorId = distributors["DKT"];
+            await db.SaveChangesAsync();
+        }
+        foreach (var oldEmail in removedLogins)
+        {
+            var oldUser = await users.FindByEmailAsync(oldEmail);
+            if (oldUser is null) continue;
+            var imported = await db.Songs.Where(x => x.ImportedById == oldUser.Id).ToListAsync();
+            foreach (var song in imported) song.ImportedById = distrokidUser.Id;
+            if (imported.Count > 0) await db.SaveChangesAsync();
+            oldUser.DistributorId = null;
+            Check(await users.UpdateAsync(oldUser));
+            Check(await users.DeleteAsync(oldUser));
+        }
+        if (removedDistributors.Count > 0)
+        {
+            db.Distributors.RemoveRange(removedDistributors);
+            await db.SaveChangesAsync();
+        }
+
         var genres = await db.Genres.ToDictionaryAsync(x => x.Name, x => x.Id);
+        // Dữ liệu mẫu có bài đã duyệt, bài đang chờ duyệt và bài có bản FLAC.
         var samples = new[]
         {
             new { Title = "Saigon Dawn", File = "saigon-dawn", Genre = "Lo-fi", Duration = 24,
-                Source = "DKT-DEMO", Description = "Một buổi sớm chậm rãi, những hợp âm ấm và nhịp điệu nhẹ. Bản nhạc mẫu được tổng hợp riêng cho Soul Signal.",
+                Source = "DKT", Description = "Một buổi sớm chậm rãi, những hợp âm ấm và nhịp điệu nhẹ. Bản nhạc mẫu được tổng hợp riêng cho Soul Signal.",
                 Status = SongStatus.Approved, HasFlac = true },
             new { Title = "Afterglow", File = "afterglow", Genre = "Electronic", Duration = 28,
-                Source = "DKT-DEMO", Description = "Dư âm của ánh đèn thành phố, giai điệu điện tử mềm và tiết tấu vừa phải. Nhạc mẫu gốc của dự án.",
+                Source = "DKT", Description = "Dư âm của ánh đèn thành phố, giai điệu điện tử mềm và tiết tấu vừa phải. Nhạc mẫu gốc của dự án.",
                 Status = SongStatus.Approved, HasFlac = false },
             new { Title = "Quiet Orbit", File = "quiet-orbit", Genre = "Ambient", Duration = 32,
-                Source = "TKR-DEMO", Description = "Một quỹ đạo yên tĩnh với lớp âm thanh rộng, dành cho vài phút nghỉ ngơi. Nhạc mẫu gốc của dự án.",
+                Source = "TKR", Description = "Một quỹ đạo yên tĩnh với lớp âm thanh rộng, dành cho vài phút nghỉ ngơi. Nhạc mẫu gốc của dự án.",
                 Status = SongStatus.Approved, HasFlac = false },
             new { Title = "Quiet Orbit — bản nháp", File = "quiet-orbit", Genre = "Ambient", Duration = 32,
-                Source = "TKR-DEMO", Description = "Gói nhạc chờ duyệt mẫu. Chỉ admin được kiểm tra trước khi công khai.",
+                Source = "TKR", Description = "Gói nhạc chờ duyệt mẫu. Chỉ admin được kiểm tra trước khi công khai.",
                 Status = SongStatus.Pending, HasFlac = false }
         };
         for (var index = 0; index < samples.Length; index++)
@@ -77,7 +132,7 @@ public static class DemoData
                 };
                 db.Songs.Add(song);
             }
-            // Preserve listening data and review decisions while moving old demo ownership to admin.
+            // Chuyển người nhập bài mẫu sang admin và giữ bản ghi bài cùng quyết định xét duyệt.
             song.ImportedById = admin.Id;
             if (sample.HasFlac && song.FlacFileName == $"{sample.File}.flac") song.AllowDownload = true;
             song.DistributorId ??= distributors[sample.Source];
@@ -97,6 +152,7 @@ public static class DemoData
         {
             var now = DateTimeOffset.UtcNow;
             var expiredEnd = now.AddDays(-1);
+            // Hai tài khoản mẫu minh họa thuê bao đang còn hạn và đã hết hạn.
             var fixtures = new[]
             {
                 (UserId: activeListener.Id, StartsAt: now, EndsAt: now.AddDays(plan.DurationDays)),
@@ -116,7 +172,7 @@ public static class DemoData
             await db.SaveChangesAsync();
         }
 
-        // Disable the previous demo Publisher login without destroying its historical account record.
+        // Khóa tài khoản Publisher cũ và giữ bản ghi để tra lịch sử.
         var legacy = await users.FindByEmailAsync("publisher@soulsignal.local");
         if (legacy is not null)
         {
@@ -131,6 +187,7 @@ public static class DemoData
         string email, string displayName, string role)
     {
         var user = await users.FindByEmailAsync(email);
+        // Dùng phần trước dấu @ làm tên đăng nhập ngắn của tài khoản mẫu.
         var userName = email.Split('@')[0];
         if (user is null)
         {
@@ -139,7 +196,7 @@ public static class DemoData
         }
         else
         {
-            // Development demo accounts keep their IDs, source links and song history.
+            // Cập nhật tài khoản mẫu cũ tại chỗ để giữ ID và các liên kết đã lưu.
             if (user.UserName != userName)
             {
                 Check(await users.SetUserNameAsync(user, userName));
@@ -157,14 +214,35 @@ public static class DemoData
         return user;
     }
 
-    private static async Task EnsureDistributorAsync(UserManager<ApplicationUser> users,
-        string email, string name, int distributorId)
+    private static async Task<ApplicationUser> EnsureDistributorAsync(UserManager<ApplicationUser> users,
+        string email, string legacyEmail, string name, int distributorId)
     {
-        var user = await EnsureUserAsync(users, email, name, AppRoles.Distributor);
-        if (user.DistributorId == distributorId) return;
-        user.DistributorId = distributorId;
-        Check(await users.UpdateAsync(user));
-        Check(await users.UpdateSecurityStampAsync(user));
+        var user = await users.FindByEmailAsync(email) ?? await users.FindByEmailAsync(legacyEmail);
+        var userName = email.Split('@')[0];
+        if (user is null)
+        {
+            user = await EnsureUserAsync(users, email, name, AppRoles.Distributor);
+        }
+        else
+        {
+            if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+                Check(await users.SetEmailAsync(user, email));
+            if (user.UserName != userName)
+                Check(await users.SetUserNameAsync(user, userName));
+            if (user.DisplayName != name)
+            {
+                user.DisplayName = name;
+                Check(await users.UpdateAsync(user));
+            }
+            user = await EnsureUserAsync(users, email, name, AppRoles.Distributor);
+        }
+        if (user.DistributorId != distributorId)
+        {
+            user.DistributorId = distributorId;
+            Check(await users.UpdateAsync(user));
+            Check(await users.UpdateSecurityStampAsync(user));
+        }
+        return user;
     }
 
     private static void Check(IdentityResult result)

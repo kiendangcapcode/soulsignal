@@ -21,6 +21,7 @@ public class FavoritesController(ApplicationDbContext db, VipEntitlements vip, A
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null) return Challenge();
 
+        // Danh sách riêng của tài khoản chỉ hiện bài còn công khai, xếp bài mới lưu lên trước.
         var saved = await db.FavoriteSongs.AsNoTracking()
             .Where(x => x.UserId == userId && x.Song.Status == SongStatus.Approved)
             .Include(x => x.Song).ThenInclude(x => x.Genre)
@@ -30,6 +31,7 @@ public class FavoritesController(ApplicationDbContext db, VipEntitlements vip, A
         var flacSongIds = songs.Where(x => audio.FindStoredFile(x.FlacFileName) is not null)
             .Select(x => x.Id).ToHashSet();
 
+        // Dùng chung ViewModel danh mục để trình phát nhận quyền FLAC và trạng thái yêu thích.
         return View(new CatalogViewModel
         {
             Songs = songs,
@@ -43,13 +45,16 @@ public class FavoritesController(ApplicationDbContext db, VipEntitlements vip, A
     public async Task<IActionResult> Set(int id, [BindRequired] bool isFavorite, string? returnUrl,
         CancellationToken cancellationToken)
     {
+        // Form gửi trạng thái yêu thích mong muốn để lần gửi lại giữ cùng kết quả.
         if (id <= 0 || !ModelState.IsValid) return BadRequest();
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null) return Challenge();
 
+        // Mọi thao tác giới hạn theo tài khoản lấy từ phiên đăng nhập và bài đang chọn.
         var favorite = db.FavoriteSongs.Where(x => x.UserId == userId && x.SongId == id);
         if (isFavorite)
         {
+            // Kiểm tra lại trạng thái công khai tại thời điểm lưu bài.
             var isApproved = await db.Songs.AnyAsync(x => x.Id == id && x.Status == SongStatus.Approved,
                 cancellationToken);
             if (!isApproved) return NotFound();
@@ -63,15 +68,17 @@ public class FavoritesController(ApplicationDbContext db, VipEntitlements vip, A
                 }
                 catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 })
                 {
-                    // A concurrent save already added this user and song.
+                    // Yêu cầu đồng thời đã lưu cùng cặp người dùng và bài hát. Khóa ghép giữ một bản ghi.
                 }
             }
         }
         else
         {
+            // Xóa trực tiếp trong cơ sở dữ liệu mà không cần nạp bản ghi vào bộ theo dõi của EF.
             await favorite.ExecuteDeleteAsync(cancellationToken);
         }
 
+        // JavaScript nhận JSON để cập nhật nút tại chỗ. Form thường quay lại một trang nội bộ.
         if (Request.GetTypedHeaders().Accept?.Any(x => x.MediaType.Value == "application/json") == true)
             return Json(new { isFavorite });
 

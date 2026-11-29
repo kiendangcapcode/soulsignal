@@ -7,6 +7,7 @@ using System.Text.Json;
 
 namespace SoulSignal.Services;
 
+// Kết quả gồm tên hai bản MP3, tên FLAC gốc, thời lượng và ảnh bìa trích được nếu có.
 public sealed record ProcessedAudio(string Mp3FileName, string HighQualityFileName,
     string FlacFileName, int DurationSeconds, string? EmbeddedCoverFileName = null);
 
@@ -25,6 +26,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
 
     public string? FindStoredFile(string? fileName)
     {
+        // Chỉ nhận tên tệp để đường dẫn tra cứu nằm trong thư mục Media/Audio.
         if (string.IsNullOrEmpty(fileName) || Path.GetFileName(fileName) != fileName) return null;
         var path = Path.Combine(environment.ContentRootPath, "Media", "Audio", fileName);
         return File.Exists(path) ? path : null;
@@ -37,6 +39,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
             throw new MediaProcessingException("Tệp FLAC gốc không hợp lệ.");
         var directory = Path.Combine(environment.ContentRootPath, "Media", "Audio");
         var originalPath = Path.Combine(directory, originalName);
+        // Hai bản MP3 có tên riêng để giữ nguyên FLAC gốc và tránh trùng với các lượt tải khác.
         var lowName = Guid.NewGuid().ToString("N") + "-128.mp3";
         var highName = Guid.NewGuid().ToString("N") + "-320.mp3";
         var lowPath = Path.Combine(directory, lowName);
@@ -45,14 +48,15 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
         try
         {
             reportProgress?.Invoke(new("probing", null, "Đang đọc định dạng và thời lượng FLAC…"));
+            // Đọc định dạng thực tế trước khi chuyển mã để phát hiện tệp sai loại hoặc quá dài.
             var original = await ProbeAsync(originalPath, cancellationToken);
             if (original.Codec != "flac" || original.Format != "flac")
                 throw new MediaProcessingException("Cần tệp FLAC thật. Đổi tên đuôi tệp không chuyển đổi được định dạng.");
             if (original.Duration <= 0 || original.Duration > MaxDurationSeconds)
                 throw new MediaProcessingException("Thời lượng tệp FLAC cần lớn hơn 0 và không vượt quá 30 phút.");
 
-            // Decode the original once and create both real CBR MP3 renditions.
-            // Force a local FLAC demuxer and file-only protocols; do not decode artwork with the audio.
+            // Giải mã FLAC một lần để tạo hai bản MP3 với bitrate cố định.
+            // Giới hạn FFmpeg ở tệp cục bộ và tách việc xử lý ảnh bìa khỏi phần âm thanh.
             var arguments = new List<string>
             {
                 "-hide_banner", "-loglevel", "error", "-nostdin", "-n", "-xerror",
@@ -72,14 +76,15 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
                     if (!line.StartsWith("out_time_us=", StringComparison.Ordinal)
                         || !long.TryParse(line.AsSpan(12), NumberStyles.Integer, CultureInfo.InvariantCulture, out var microseconds)
                         || microseconds < 0) return;
+                    // So thời gian FFmpeg đã xử lý với thời lượng gốc và dành mốc 100% cho lúc lưu xong bài.
                     var percent = (int)Math.Clamp(Math.Floor(microseconds / (original.Duration * 10000)), 0, 99);
                     if (percent <= previousPercent) return;
                     previousPercent = percent;
                     reportProgress?.Invoke(new("encoding", percent, $"Đang tạo MP3 128 / 320 kbps: {percent}%"));
                 });
 
-            // STREAMINFO can claim a full duration even when the file is cut at a frame boundary.
-            // Verify the resulting media rather than accepting a successful process exit alone.
+            // STREAMINFO có thể báo thời lượng đầy đủ dù dữ liệu FLAC bị cắt giữa chừng.
+            // Đọc lại hai bản MP3 để kiểm tra đúng định dạng, bitrate và thời lượng.
             reportProgress?.Invoke(new("probing", null, "Đang kiểm tra các bản MP3 đã tạo…"));
             await ValidateOutputAsync(lowPath, original.Duration, 128000, cancellationToken);
             await ValidateOutputAsync(highPath, original.Duration, 320000, cancellationToken);
@@ -89,6 +94,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
         }
         catch
         {
+            // Dọn bản MP3 và ảnh bìa của lượt này nếu quá trình xử lý gặp lỗi.
             DeleteOutput(lowPath);
             DeleteOutput(highPath);
             if (embeddedCover is not null)
@@ -104,6 +110,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
         {
             var picture = await FindFlacPictureAsync(sourcePath, cancellationToken);
             if (picture is null) return null;
+            // Ghi ảnh nhúng ra tệp tạm để ffprobe kiểm tra kích thước trước khi chuyển ảnh.
             var directory = Path.Combine(environment.ContentRootPath, "Media", "Covers");
             Directory.CreateDirectory(directory);
             temporaryPath = Path.Combine(directory, Guid.NewGuid().ToString("N") + picture.Extension);
@@ -123,6 +130,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
                 return null;
             var name = Guid.NewGuid().ToString("N") + ".jpg";
             coverPath = Path.Combine(directory, name);
+            // Chuẩn hóa thành JPEG, giữ tỷ lệ và giảm kích thước ảnh nếu vượt quá 1600 pixel mỗi chiều.
             await RunToolAsync(ToolPath("FfmpegPath", "ffmpeg"), new[]
             {
                 "-hide_banner", "-loglevel", "error", "-nostdin", "-n", "-xerror",
@@ -137,19 +145,20 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
             await using (var saved = File.OpenRead(coverPath))
                 await saved.ReadExactlyAsync(header, cancellationToken);
             if (header[0] != 0xff || header[1] != 0xd8 || header[2] != 0xff) return null;
-            coverPath = null; // The caller now owns this completed cover.
+            coverPath = null; // Giữ ảnh đã kiểm tra để bên gọi lưu cùng hồ sơ bài hát.
             return name;
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (ex is MediaProcessingException or IOException or UnauthorizedAccessException
             or JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)
         {
-            // An absent or damaged picture must not invalidate an otherwise playable audio recording.
+            // Khi ảnh nhúng hỏng, bài hát vẫn có thể dùng ảnh bìa mặc định.
             logger.LogWarning(ex, "Embedded FLAC artwork could not be used; the default cover will be used");
             return null;
         }
         finally
         {
+            // Xóa bản tạm và ảnh đầu ra nếu ảnh đó chưa vượt qua bước kiểm tra.
             if (temporaryPath is not null) DeleteOutput(temporaryPath);
             if (coverPath is not null) DeleteOutput(coverPath);
         }
@@ -165,10 +174,12 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
         while (stream.Position + 4 <= stream.Length)
         {
             await stream.ReadExactlyAsync(header, cancellationToken);
+            // Bit cao đánh dấu khối cuối. Ba byte sau byte loại khối ghi độ dài dữ liệu.
             var last = (header[0] & 0x80) != 0;
             var kind = header[0] & 0x7f;
             var length = (header[1] << 16) | (header[2] << 8) | header[3];
             if (length > stream.Length - stream.Position) break;
+            // Khối loại 6 chứa ảnh. Ưu tiên ảnh bìa trước, còn ảnh hợp lệ đầu tiên làm phương án dự phòng.
             if (kind == 6 && length is >= 32 and <= (int)MediaUploadService.MaxCover + 65536)
             {
                 var block = new byte[length];
@@ -202,9 +213,9 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
         try
         {
             var type = ReadInt();
-            Skip(ReadInt()); // MIME description is not trusted; inspect the actual payload signature.
+            Skip(ReadInt()); // Định dạng ảnh sẽ được xác định bằng chữ ký trong dữ liệu.
             Skip(ReadInt());
-            Skip(16); // Width, height, bit depth, indexed colours; actual dimensions are probed later.
+            Skip(16); // Bỏ qua kích thước, độ sâu bit và số màu khai báo. ffprobe sẽ đọc kích thước thực tế.
             var size = ReadInt();
             if (size < 45 || size > MediaUploadService.MaxCover || size > block.Length - offset) return null;
             var payload = block.AsSpan(offset, size);
@@ -217,6 +228,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
 
     private static void AddMp3Output(List<string> arguments, string path, string bitrate)
     {
+        // Chọn luồng âm thanh đầu tiên và chuẩn hóa mỗi bản MP3 về stereo 44,1 kHz.
         arguments.AddRange(new[]
         {
             "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1",
@@ -229,7 +241,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
         if (!File.Exists(path) || new FileInfo(path).Length < 128)
             throw new MediaProcessingException("Chưa tạo được bản MP3 từ FLAC. Vui lòng thử lại.");
         var output = await ProbeAsync(path, cancellationToken);
-        // MP3 has a small encoder delay/padding; this tolerance is below a tenth of a second.
+        // Cho phép lệch tối đa 0,1 giây vì mã hóa MP3 có độ trễ và dữ liệu đệm.
         if (output.Codec != "mp3" || output.BitRate != bitrate || Math.Abs(output.Duration - sourceDuration) > 0.1)
             throw new MediaProcessingException("Bản nhạc tạo ra không đủ thời lượng hoặc không đúng chất lượng. Tệp FLAC có thể bị cắt hoặc bị hỏng.");
     }
@@ -249,6 +261,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
             if (streams.GetArrayLength() != 1) throw new FormatException("Missing audio stream.");
             var stream = streams[0];
             var format = root.GetProperty("format");
+            // Dùng thời lượng của tệp khi ffprobe không trả thời lượng riêng cho luồng âm thanh.
             var duration = ReadNumber(stream, "duration") ?? ReadNumber(format, "duration");
             if (duration is null || !double.IsFinite(duration.Value) || duration <= 0)
                 throw new FormatException("Missing finite positive duration.");
@@ -264,17 +277,20 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
 
     private static double? ReadNumber(JsonElement element, string property)
     {
+        // Đọc được cả số và chuỗi số trong JSON của ffprobe, độc lập với thiết lập vùng.
         if (!element.TryGetProperty(property, out var value)) return null;
         var text = value.ValueKind == JsonValueKind.String ? value.GetString() : value.ToString();
         return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
     }
 
+    // Ưu tiên đường dẫn công cụ trong cấu hình. Nếu để trống thì tìm tên lệnh qua PATH.
     private string ToolPath(string key, string fallback) => configuration[$"MediaProcessing:{key}"] is { Length: > 0 } value
         ? value : fallback;
 
     private async Task<string> RunToolAsync(string executable, IEnumerable<string> arguments, TimeSpan timeout,
         string invalidMediaMessage, CancellationToken cancellationToken, Action<string>? onOutputLine = null)
     {
+        // Một token theo dõi cả tín hiệu hủy từ yêu cầu và thời hạn chạy công cụ.
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         linked.CancelAfter(timeout);
         using var process = new Process
@@ -286,6 +302,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
                 StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
             }
         };
+        // Truyền từng đối số riêng để đường dẫn có dấu cách vẫn được đọc đúng.
         foreach (var argument in arguments) process.StartInfo.ArgumentList.Add(argument);
         try
         {
@@ -297,6 +314,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
             throw new MediaProcessingException("Máy chủ chưa chạy được FFmpeg/FFprobe. Hãy cài công cụ và kiểm tra cấu hình xử lý nhạc.", ex);
         }
 
+        // Đọc hai luồng song song để tiến trình tiếp tục chạy khi bộ đệm đầu ra đầy.
         var stdout = ReadLimitedAsync(process.StandardOutput, linked.Token, onOutputLine);
         var stderr = ReadLimitedAsync(process.StandardError, linked.Token);
         try
@@ -317,6 +335,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
             await TerminateAsync(process);
             try { await Task.WhenAll(stdout, stderr).WaitAsync(TimeSpan.FromSeconds(5)); }
             catch (Exception ex) when (ex is OperationCanceledException or TimeoutException or IOException) { }
+            // Truyền tiếp tín hiệu hủy từ yêu cầu. Hết thời gian chạy thì báo lỗi xử lý nhạc.
             cancellationToken.ThrowIfCancellationRequested();
             throw new MediaProcessingException("Xử lý nhạc mất quá nhiều thời gian. Vui lòng chọn tệp khác hoặc thử lại.");
         }
@@ -325,6 +344,7 @@ public class AudioProcessingService(IWebHostEnvironment environment, IConfigurat
     private static async Task<string> ReadLimitedAsync(StreamReader reader, CancellationToken cancellationToken,
         Action<string>? onLine = null)
     {
+        // Vẫn đọc hết đầu ra để giải phóng bộ đệm, chỉ giữ lượng ký tự cần thiết trong bộ nhớ.
         var text = new StringBuilder();
         if (onLine is not null)
         {

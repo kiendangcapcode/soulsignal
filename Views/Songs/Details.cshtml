@@ -19,8 +19,7 @@
         <p class="eyebrow">BÀI HÁT · @song.Genre.Name.ToUpperInvariant()</p>
         <h1 id="track-title">@song.Title</h1>
         <p class="track-artist">
-            <a class="artist-link" asp-controller="Home" asp-action="Index" asp-route-artist="@song.Artist"
-               asp-fragment="catalog">@song.Artist</a>
+            <partial name="_ArtistLinks" model="song.Artist" />
         </p>
         <div class="track-meta">
             <span><svg class="icon"><use href="#i-clock" /></svg>@($"{song.DurationSeconds / 60}:{song.DurationSeconds % 60:00}")</span>
@@ -33,6 +32,7 @@
             <p class="track-description">@song.Description</p>
         }
         <div class="track-actions">
+            @* Trình phát HTML dùng được khi JavaScript chưa chạy. Khi có quyền FLAC, MP3 là nguồn dự phòng. *@
             <audio id="track-audio" data-player-native controls controlslist="nodownload" preload="none"
                    aria-label="Nghe @song.Title"
                    src="@(Model.CanStreamFlac ? null : mp3Url)">
@@ -50,6 +50,7 @@
                     <partial name="_FavoriteToggle" model="((int?)song.Id, song.Title, Model.IsFavorite)" />
                 </div>
             }
+            @* Chỉ hiện nút tải nếu máy chủ xác nhận người nghe đủ quyền và bài cho phép tải. *@
             @if (Model.CanDownloadFlac)
             {
                 <a class="button button-outline track-download" asp-controller="Songs" asp-action="Download"
@@ -64,7 +65,7 @@
             <div class="publisher-credit">
                 <span class="credit-icon"><svg class="icon"><use href="#i-music" /></svg></span>
                 <div>
-                    <small>NGUỒN PHÂN PHỐI · GIẢ LẬP</small>
+                    <small>NGUỒN PHÂN PHỐI</small>
                     <strong>@(song.Distributor?.Name ?? "Nguồn demo")</strong>
                 </div>
                 @if (song.Status == SongStatus.Approved)
@@ -83,6 +84,62 @@
         }
     </div>
 </section>
+<section class="detail-studio" data-detail-studio data-song-id="@song.Id" aria-label="Sóng nhạc và lời bài hát đồng bộ">
+    <div class="visualizer-panel detail-visualizer-panel" data-visualizer-panel="detail">
+        <div class="detail-panel-head">
+            <div>
+                <p class="eyebrow">SÓNG NHẠC THỜI GIAN THỰC</p>
+                <h2>Phổ âm thanh</h2>
+            </div>
+        </div>
+        <div class="visualizer-stage-box">
+            <div class="visualizer-glow" data-visualizer-glow="detail" aria-hidden="true"></div>
+            <canvas class="visualizer-canvas" data-wave-canvas="detail" aria-label="Biểu đồ sóng nhạc của @song.Title"></canvas>
+            <p class="visualizer-hint" data-visualizer-hint="detail">Bấm Phát để xem sóng âm thời gian thực</p>
+        </div>
+    </div>
+    <div class="lyrics-panel detail-lyrics-panel" data-lyrics-panel="detail">
+        <div class="lyrics-panel-head">
+            <div>
+                <p class="eyebrow">LỜI BÀI HÁT ĐỒNG BỘ</p>
+                <h2>Lời bài hát</h2>
+            </div>
+            <span class="lyrics-sync-pill" data-lyrics-badge="detail">@(Model.Lyrics.Synced ? "Đồng bộ · LRC" : Model.Lyrics.HasLyrics ? "Lời tĩnh" : "Chưa có lời")</span>
+        </div>
+        <div class="lyrics-viewport" data-lyrics-viewport="detail" tabindex="0" aria-live="off">
+            @if (Model.Lyrics.HasLyrics)
+            {
+                <ol class="lyrics-list">
+                    @for (var i = 0; i < Model.Lyrics.Lines.Count; i++)
+                    {
+                        var line = Model.Lyrics.Lines[i];
+                        var timeSeconds = line.Time;
+                        <li class="lyrics-line" data-lyric-index="@i" data-lyric-time="@(timeSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                            @if (timeSeconds.HasValue)
+                            {
+                                var mins = (int)(timeSeconds.Value / 60);
+                                var secs = (int)(timeSeconds.Value % 60);
+                                <button type="button" class="lyrics-line-btn" data-lyric-seek="@timeSeconds.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                    <span class="lyrics-timestamp">@($"{mins:00}:{secs:00}")</span>
+                                    <span class="lyrics-text">@line.Text</span>
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="lyrics-text">@line.Text</span>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+            else
+            {
+                <p class="lyrics-empty">Bài hát này chưa có tệp lời đồng bộ (.lrc).</p>
+            }
+        </div>
+        <button type="button" class="lyrics-recenter" data-lyrics-recenter="detail" hidden>Về câu đang hát</button>
+    </div>
+</section>
 <section class="detail-bottom @(offerVip ? "" : "d-block")">
     <div>
         <p class="eyebrow">THÔNG TIN BÀI HÁT</p>
@@ -91,6 +148,29 @@
         {
             <p>@song.Description</p>
         }
+        @if (Model.CanEditLyrics)
+        {
+            if (TempData["LyricsError"] is string lyricsError)
+            {
+                <div class="notice upload-errors" role="alert">@lyricsError</div>
+            }
+            <details class="demo-accounts lyrics-editor">
+                <summary>Cập nhật lời bài hát đồng bộ (.lrc)</summary>
+                <p>Dán nội dung chuẩn <code>[mm:ss.xx] Câu hát</code> hoặc chọn tệp <code>.lrc</code> (tối đa 256 KB). Để trống để xóa lời hiện tại.</p>
+                <form method="post" asp-controller="Songs" asp-action="SaveLyrics" asp-route-id="@song.Id" enctype="multipart/form-data" class="lyrics-editor-form">
+                    <div class="field">
+                        <label for="lyrics-file">Tải tệp .lrc (tùy chọn, ưu tiên hơn ô văn bản)</label>
+                        <input id="lyrics-file" name="lyricsFile" type="file" accept=".lrc,.txt,text/plain" />
+                    </div>
+                    <div class="field">
+                        <label for="lyrics-text">Hoặc dán nội dung LRC trực tiếp</label>
+                        <textarea id="lyrics-text" name="lyricsText" rows="8" placeholder="[00:02.00] Câu hát đầu tiên&#10;[00:06.50] Câu hát tiếp theo">@Model.Lyrics.Raw</textarea>
+                    </div>
+                    <button type="submit" class="button button-primary button-small">Lưu lời bài hát</button>
+                </form>
+            </details>
+        }
+        @* Thông tin quyền sử dụng và mã đối chiếu nội bộ dành cho quản trị viên. *@
         @if (canSeeInternal)
         {
             <details class="demo-accounts">
@@ -98,8 +178,8 @@
                 <dl class="information-list">
                     <div><dt>Chủ thể quyền / đơn vị ủy quyền</dt><dd>@song.RightsHolder</dd></div>
                     <div><dt>Căn cứ quyền sử dụng</dt><dd class="preserve-lines">@song.RightsEvidence</dd></div>
-                    <div><dt>Mã bản ghi nguồn giả lập</dt><dd>@(song.ExternalRecordingCode ?? "Không cung cấp")</dd></div>
-                    <div><dt>Mã gói nguồn giả lập</dt><dd>@(song.ExternalReleaseCode ?? "Không cung cấp")</dd></div>
+                    <div><dt>Mã bản ghi (ISRC)</dt><dd>@(song.ExternalRecordingCode ?? "Không cung cấp")</dd></div>
+                    <div><dt>Mã gói phát hành (UPC)</dt><dd>@(song.ExternalReleaseCode ?? "Không cung cấp")</dd></div>
                     <div>
                         <dt>Phản hồi xét duyệt</dt>
                         <dd class="preserve-lines">@(song.ReviewNote ?? (song.Status == SongStatus.Pending ? "Đang chờ admin kiểm tra." : "Chưa có ghi chú bổ sung."))</dd>
@@ -124,7 +204,7 @@
         <aside class="future-card">
             <span class="pill pill-muted">SOUL SIGNAL VIP</span>
             <h3>Nghe bản FLAC với VIP</h3>
-            <p>Kích hoạt gói VIP mô phỏng để nghe bản FLAC của bài hát này.</p>
+            <p>Kích hoạt gói VIP để nghe bản FLAC của bài hát này.</p>
             <a class="inline-link" asp-controller="Vip" asp-action="Index">Xem gói VIP ↗</a>
         </aside>
     }

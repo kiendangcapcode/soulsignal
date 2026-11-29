@@ -2,9 +2,11 @@
 @{
     var song = Model.Song;
     var detailUrl = Url.Action("Details", "Songs", new { id = song.Id });
+    // Quyền phát và quyền tải được tính riêng để cấp đúng URL cho từng thao tác.
     var flacUrl = Model.CanStreamFlac ? Url.Action("StreamFlac", "Songs", new { id = song.Id }) : null;
     var downloadUrl = Model.CanDownloadFlac ? Url.Action("Download", "Songs", new { id = song.Id }) : null;
 }
+@* Các thuộc tính data-track cung cấp tên bài, bìa, thời lượng và URL cho JavaScript. *@
 <a class="@(Model.Compact ? "cover-action song-quick-play" : "button button-primary track-play-button")"
    href="@(Model.Compact ? detailUrl : "#track-audio")"
    hidden="@(!Model.Compact)" aria-label="Phát @song.Title" data-track-play
@@ -13,6 +15,7 @@
    data-track-duration="@song.DurationSeconds" data-track-detail="@detailUrl"
    data-track-mp3="@Url.Action("Stream", "Songs", new { id = song.Id })"
    data-track-flac="@flacUrl" data-track-download="@downloadUrl"
+   data-track-lyrics="@Url.Action("Lyrics", "Songs", new { id = song.Id })"
    data-track-has-flac="@(Model.HasFlac ? "true" : "false")"
    data-track-mp3-label="@(string.IsNullOrEmpty(song.HighQualityFileName) ? "MP3" : "MP3 128 kbps")">
     <svg class="icon" aria-hidden="true"><use href="#i-player-play" /></svg>

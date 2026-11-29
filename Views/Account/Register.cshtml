@@ -17,6 +17,7 @@
         <p class="eyebrow">THAM GIA SOUL SIGNAL</p>
         <h2 id="register-title">Tạo tài khoản</h2>
         <p class="auth-subtitle">Một vài thông tin để chúng ta làm quen.</p>
+        @* Tag Helper tạo địa chỉ gửi form và token cho action đăng ký. *@
         <form asp-controller="Account" asp-action="Register" method="post">
             <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
             <div class="field">
@@ -33,15 +34,16 @@
             </div>
             <div class="field">
                 <label asp-for="Password">Mật khẩu</label>
+                @* Giới hạn của ô nhập khớp với quy tắc độ dài trong RegisterViewModel. *@
                 <input class="form-control" asp-for="Password" type="password" autocomplete="new-password"
-                       placeholder="Tạo mật khẩu của bạn" required minlength="10" maxlength="100" />
+                       placeholder="Tạo mật khẩu của bạn" required minlength="6" maxlength="100" />
                 <span asp-validation-for="Password" class="field-validation"></span>
-                <small class="field-help">Từ 10 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</small>
+                <small class="field-help">Từ 6 đến 100 ký tự.</small>
             </div>
             <div class="field">
                 <label asp-for="ConfirmPassword">Nhập lại mật khẩu</label>
                 <input class="form-control" asp-for="ConfirmPassword" type="password" autocomplete="new-password"
-                       placeholder="Xác nhận mật khẩu" required minlength="10" maxlength="100" />
+                       placeholder="Xác nhận mật khẩu" required minlength="6" maxlength="100" />
                 <span asp-validation-for="ConfirmPassword" class="field-validation"></span>
             </div>
             <button class="button button-primary button-full" type="submit">
