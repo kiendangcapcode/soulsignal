@@ -84,26 +84,15 @@
         }
     </div>
 </section>
-<section class="detail-studio" data-detail-studio data-song-id="@song.Id" aria-label="Sóng nhạc và lời bài hát">
+<section class="detail-studio" data-detail-studio data-song-id="@song.Id" aria-label="Hiệu ứng nhạc và lời bài hát">
     <div class="visualizer-panel detail-visualizer-panel" data-visualizer-panel="detail">
-        <div class="detail-panel-head">
-            <div>
-                <p class="eyebrow">SÓNG NHẠC THỜI GIAN THỰC</p>
-                <h2>Phổ âm thanh</h2>
-            </div>
-        </div>
-        <div class="visualizer-stage-box">
-            <div class="visualizer-glow" data-visualizer-glow="detail" aria-hidden="true"></div>
-            <canvas class="visualizer-canvas" data-wave-canvas="detail" aria-label="Biểu đồ sóng nhạc của @song.Title"></canvas>
-            <p class="visualizer-hint" data-visualizer-hint="detail">Bấm Phát để xem sóng âm thời gian thực</p>
-        </div>
+        <div class="visualizer-glow" data-visualizer-glow="detail" aria-hidden="true"></div>
+        <canvas class="visualizer-canvas" data-wave-canvas="detail" aria-label="Hiệu ứng sóng nhạc của @song.Title"></canvas>
+        <p class="visualizer-hint" data-visualizer-hint="detail">Bấm Phát để thưởng thức bài hát</p>
     </div>
     <div class="lyrics-panel detail-lyrics-panel" data-lyrics-panel="detail">
         <div class="lyrics-panel-head">
-            <div>
-                <p class="eyebrow">LỜI BÀI HÁT</p>
-                <h2>Lời bài hát</h2>
-            </div>
+            <h2>Lời bài hát</h2>
         </div>
         <div class="lyrics-viewport" data-lyrics-viewport="detail" tabindex="0">
             @if (Model.Lyrics.HasLyrics)

@@ -372,13 +372,13 @@
         for (const hint of visualizerHints) {
             const isDetail = hint.dataset.visualizerHint === "detail";
             if (isDetail && current >= 0 && tracks[current]?.dataset.trackId !== detailSongId) {
-                hint.textContent = "Đang phát bài khác — bấm Phát phía trên để xem sóng bài này";
+                hint.textContent = "Đang phát bài khác — bấm Phát phía trên để nghe bài này";
             } else {
-                hint.textContent = playing ? "" : "Bấm Phát để xem sóng âm thời gian thực";
+                hint.textContent = playing ? "" : "Bấm Phát để thưởng thức bài hát";
             }
         }
         if (stageStatus) stageStatus.classList.toggle("is-playing", playing);
-        if (stageStatusText) stageStatusText.textContent = playing ? "Đang phát · Phổ âm thanh trực tiếp" : "Đã tạm dừng";
+        if (stageStatusText) stageStatusText.textContent = playing ? "Đang phát" : "Đã tạm dừng";
     }
 
     function renderVisualizerFrame(timestamp) {

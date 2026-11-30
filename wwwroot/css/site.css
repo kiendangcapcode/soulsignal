@@ -999,20 +999,8 @@ button:disabled { cursor: wait; opacity: .65; }
     align-items: stretch;
 }
 .detail-visualizer-panel {
-    padding: 18px;
-    background: var(--panel);
-    justify-content: flex-start;
-    gap: 14px;
+    min-height: 330px;
 }
-.detail-panel-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-.detail-panel-head .eyebrow { margin-bottom: 3px; }
-.detail-panel-head h2 { font-size: 19px; font-weight: 500; margin: 0; }
 .detail-lyrics-panel { min-height: 330px; max-height: 400px; }
 .lyrics-editor { margin-bottom: 18px; }
 .lyrics-editor-form { margin-top: 14px; display: grid; gap: 12px; }
