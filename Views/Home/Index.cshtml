@@ -48,7 +48,6 @@
                 <h2 id="catalog-title">@(hasFilter ? "Kết quả tìm kiếm" : "Giai điệu dành cho bạn")</h2>
             </div>
         }
-        <span class="result-count">@Model.Songs.Count bài hát</span>
     </div>
     @* Bộ lọc gửi bằng GET và giữ từ khóa cùng nghệ sĩ để các điều kiện có thể kết hợp. *@
     <form class="filter-bar" method="get" asp-controller="Home" asp-action="Index" asp-fragment="catalog">
@@ -77,10 +76,6 @@
                 }
                 <a asp-controller="Home" asp-action="Index" asp-fragment="catalog">Xóa bộ lọc ×</a>
             </div>
-        }
-        else
-        {
-            <span class="filter-hint">Bản phát hành đã duyệt · Nghe trực tiếp</span>
         }
     </form>
     @if (Model.Songs.Count == 0)
