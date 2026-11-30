@@ -32,7 +32,6 @@
     const detailSongId = detailStudio?.dataset.songId ?? null;
     const visualizerPanels = Array.from(document.querySelectorAll("[data-visualizer-panel]"));
     const visualizerGlows = Array.from(document.querySelectorAll("[data-visualizer-glow]"));
-    const visualizerHints = Array.from(document.querySelectorAll("[data-visualizer-hint]"));
     const waveCanvases = {
         mini: document.querySelector('[data-wave-canvas="mini"]'),
         stage: document.querySelector('[data-wave-canvas="stage"]'),
@@ -368,14 +367,6 @@
             const intensity = active ? Math.min(1, bass * 1.45) : 0;
             glow.style.opacity = String((0.16 + intensity * 0.56).toFixed(3));
             glow.style.transform = `scale(${(0.92 + intensity * 0.24).toFixed(3)})`;
-        }
-        for (const hint of visualizerHints) {
-            const isDetail = hint.dataset.visualizerHint === "detail";
-            if (isDetail && current >= 0 && tracks[current]?.dataset.trackId !== detailSongId) {
-                hint.textContent = "Đang phát bài khác — bấm Phát phía trên để nghe bài này";
-            } else {
-                hint.textContent = playing ? "" : "Bấm Phát để thưởng thức bài hát";
-            }
         }
         if (stageStatus) stageStatus.classList.toggle("is-playing", playing);
         if (stageStatusText) stageStatusText.textContent = playing ? "Đang phát" : "Đã tạm dừng";

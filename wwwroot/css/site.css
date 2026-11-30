@@ -926,20 +926,6 @@ button:disabled { cursor: wait; opacity: .65; }
     min-height: 230px;
     display: block;
 }
-.visualizer-hint {
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 14px;
-    z-index: 2;
-    margin: 0;
-    text-align: center;
-    font-size: 11px;
-    color: #9cb08c;
-    pointer-events: none;
-    transition: opacity .25s ease;
-}
-.visualizer-panel.is-playing .visualizer-hint { opacity: 0; }
 .lyrics-panel {
     position: relative;
     border: 1px solid #35442b;
