@@ -39,23 +39,7 @@
         detail: document.querySelector('[data-wave-canvas="detail"]')
     };
 
-    const lyricsViews = ["stage", "detail"]
-        .map(key => {
-            const viewport = document.querySelector(`[data-lyrics-viewport="${key}"]`);
-            if (!viewport) return null;
-            return {
-                key,
-                viewport,
-                badge: document.querySelector(`[data-lyrics-badge="${key}"]`),
-                recenter: document.querySelector(`[data-lyrics-recenter="${key}"]`),
-                lines: [],
-                synced: false,
-                activeIndex: -1,
-                manualUntil: 0,
-                songId: key === "detail" ? detailSongId : null
-            };
-        })
-        .filter(Boolean);
+    const stageLyricsViewport = document.querySelector('[data-lyrics-viewport="stage"]');
 
     const page = document.documentElement;
     const otherAudio = document.querySelectorAll("audio:not([data-player-audio])");
@@ -149,11 +133,6 @@
     const formatTime = seconds => {
         const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
         return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-    };
-
-    const formatTimestamp = seconds => {
-        const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
-        return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
     };
 
     function renderIcon(button, icon) {
@@ -430,7 +409,6 @@
         }
 
         updateVisualizerChrome(playing, fullStats.bass);
-        if (playing) syncLyricsToTime(audio.currentTime);
 
         // Tiếp tục chạy ở tần số quét thật của màn hình khi đang phát hoặc khi cột sóng đang hạ mượt về 0.
         if (playing || fullStats.maxLevel > 0.003 || miniStats.maxLevel > 0.003) {
@@ -447,150 +425,45 @@
         }
     }
 
-    // --- SYNCHRONIZED LYRICS (LRC) ---
+    // --- HIỂN THỊ LỜI BÀI HÁT ---
 
-    function hydrateDetailLyricsFromDom() {
-        const detailView = lyricsViews.find(v => v.key === "detail");
-        if (!detailView) return;
-        const nodes = Array.from(detailView.viewport.querySelectorAll("[data-lyric-index]"));
-        if (!nodes.length) return;
-        let hasTimed = false;
-        detailView.lines = nodes.map(node => {
-            const rawTime = node.dataset.lyricTime;
-            const time = rawTime !== undefined && rawTime !== "" ? Number(rawTime) : null;
-            if (Number.isFinite(time)) hasTimed = true;
-            return {
-                time: Number.isFinite(time) ? time : null,
-                text: node.querySelector(".lyrics-text")?.textContent ?? "",
-                element: node
-            };
-        });
-        detailView.synced = hasTimed;
-    }
-
-    function renderLyricsView(view, payload, songId) {
-        view.songId = songId;
-        view.activeIndex = -1;
-        view.manualUntil = 0;
-        if (view.recenter) view.recenter.hidden = true;
-
+    function renderStageLyrics(payload) {
+        if (!stageLyricsViewport) return;
         if (!payload || !payload.hasLyrics || !payload.lines?.length) {
-            view.lines = [];
-            view.synced = false;
-            if (view.badge) view.badge.textContent = "Chưa có lời";
-            view.viewport.innerHTML = '<p class="lyrics-empty">Bài hát này chưa có lời đồng bộ (.lrc).</p>';
+            stageLyricsViewport.innerHTML = '<p class="lyrics-empty">Bài hát này chưa có lời bài hát.</p>';
             return;
         }
-
-        view.synced = Boolean(payload.synced);
-        if (view.badge) view.badge.textContent = view.synced ? "Đồng bộ · LRC" : "Lời tĩnh";
 
         const list = document.createElement("ol");
         list.className = "lyrics-list";
-        const renderedLines = [];
-
-        payload.lines.forEach((line, index) => {
+        payload.lines.forEach(text => {
             const li = document.createElement("li");
             li.className = "lyrics-line";
-            li.dataset.lyricIndex = String(index);
-
-            const hasTime = typeof line.time === "number" && Number.isFinite(line.time);
-            if (hasTime) {
-                li.dataset.lyricTime = String(line.time);
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "lyrics-line-btn";
-                btn.dataset.lyricSeek = String(line.time);
-
-                const stamp = document.createElement("span");
-                stamp.className = "lyrics-timestamp";
-                stamp.textContent = formatTimestamp(line.time);
-
-                const text = document.createElement("span");
-                text.className = "lyrics-text";
-                text.textContent = line.text;
-
-                btn.append(stamp, text);
-                li.append(btn);
-            } else {
-                const text = document.createElement("span");
-                text.className = "lyrics-text";
-                text.textContent = line.text;
-                li.append(text);
-            }
-
+            const span = document.createElement("span");
+            span.className = "lyrics-text";
+            span.textContent = text;
+            li.append(span);
             list.append(li);
-            renderedLines.push({ time: hasTime ? line.time : null, text: line.text, element: li });
         });
 
-        view.lines = renderedLines;
-        view.viewport.replaceChildren(list);
-        view.viewport.scrollTop = 0;
-    }
-
-    function scrollLyricIntoCenter(view, lineEl, force = false) {
-        if (!lineEl || view.viewport.offsetParent === null) return;
-        const now = performance.now();
-        if (!force && now < view.manualUntil) {
-            if (view.recenter) view.recenter.hidden = false;
-            return;
-        }
-        if (view.recenter) view.recenter.hidden = true;
-        const targetTop = lineEl.offsetTop - view.viewport.clientHeight / 2 + lineEl.offsetHeight / 2;
-        view.viewport.scrollTo({
-            top: Math.max(0, targetTop),
-            behavior: prefersReducedMotion ? "auto" : "smooth"
-        });
-    }
-
-    function syncLyricsToTime(currentTime, forceScroll = false) {
-        if (current < 0) return;
-        const playingSongId = tracks[current]?.dataset.trackId;
-        const lookaheadTime = (Number.isFinite(currentTime) ? currentTime : 0) + 0.12;
-
-        for (const view of lyricsViews) {
-            if (!view.synced || !view.lines.length || view.songId !== playingSongId) continue;
-
-            let nextIndex = -1;
-            for (let i = 0; i < view.lines.length; i++) {
-                const t = view.lines[i].time;
-                if (t !== null && t <= lookaheadTime) nextIndex = i;
-                else if (t !== null && t > lookaheadTime) break;
-            }
-
-            if (nextIndex === view.activeIndex && !forceScroll) continue;
-            view.activeIndex = nextIndex;
-
-            for (let i = 0; i < view.lines.length; i++) {
-                const el = view.lines[i].element;
-                if (!el) continue;
-                el.classList.toggle("is-active", i === nextIndex);
-                el.classList.toggle("is-past", nextIndex >= 0 && i < nextIndex);
-            }
-
-            if (nextIndex >= 0) {
-                scrollLyricIntoCenter(view, view.lines[nextIndex].element, forceScroll);
-            }
-        }
+        stageLyricsViewport.replaceChildren(list);
+        stageLyricsViewport.scrollTop = 0;
     }
 
     async function loadLyricsForCurrent() {
-        if (current < 0) return;
+        if (current < 0 || !stageLyricsViewport) return;
         const track = tracks[current].dataset;
         const songId = track.trackId;
         const lyricsUrl = track.trackLyrics;
-        const stageView = lyricsViews.find(v => v.key === "stage");
-        if (!stageView || !lyricsUrl) return;
+        if (!lyricsUrl) return;
 
         if (lyricsCache.has(songId)) {
-            renderLyricsView(stageView, lyricsCache.get(songId), songId);
-            syncLyricsToTime(audio.currentTime, true);
+            renderStageLyrics(lyricsCache.get(songId));
             return;
         }
 
         const version = ++lyricsRequestVersion;
-        if (stageView.badge) stageView.badge.textContent = "Đang tải…";
-        stageView.viewport.innerHTML = '<p class="lyrics-empty">Đang tải lời bài hát…</p>';
+        stageLyricsViewport.innerHTML = '<p class="lyrics-empty">Đang tải lời bài hát…</p>';
 
         try {
             const response = await fetch(lyricsUrl, { headers: { Accept: "application/json" } });
@@ -598,11 +471,10 @@
             const payload = await response.json();
             lyricsCache.set(songId, payload);
             if (version !== lyricsRequestVersion || tracks[current]?.dataset.trackId !== songId) return;
-            renderLyricsView(stageView, payload, songId);
-            syncLyricsToTime(audio.currentTime, true);
+            renderStageLyrics(payload);
         } catch {
             if (version !== lyricsRequestVersion) return;
-            renderLyricsView(stageView, null, songId);
+            renderStageLyrics(null);
         }
     }
 
@@ -611,11 +483,8 @@
         stageOpen = Boolean(open) && current >= 0;
         stage.hidden = !stageOpen;
         stageToggle.setAttribute("aria-expanded", String(stageOpen));
-        stageToggle.setAttribute("aria-label", stageOpen ? "Thu gọn sóng nhạc và lời đồng bộ" : "Mở sóng nhạc và lời đồng bộ");
-        if (stageOpen) {
-            syncLyricsToTime(audio.currentTime, true);
-            kickVisualizer();
-        }
+        stageToggle.setAttribute("aria-label", stageOpen ? "Thu gọn sóng nhạc và lời bài hát" : "Mở sóng nhạc và lời bài hát");
+        if (stageOpen) kickVisualizer();
     }
 
     function syncStageMeta() {
@@ -657,7 +526,6 @@
         seek.value = position;
         seek.style.setProperty("--range-fill", `${total ? position / total * 100 : 0}%`);
         seek.setAttribute("aria-valuetext", `${formatTime(position)} trên ${duration.textContent}`);
-        syncLyricsToTime(position);
     }
 
     function renderVolume() {
@@ -829,7 +697,7 @@
         else renderPlayback();
     }
 
-    // Chọn bài, cập nhật bìa, nạp lời đồng bộ rồi phát từ vị trí chỉ định.
+    // Chọn bài, cập nhật bìa, nạp lời bài hát rồi phát từ vị trí chỉ định.
     function select(index, startAt = 0) {
         if (!tracks[index]) return;
         current = index;
@@ -919,44 +787,6 @@
             stageToggle?.focus();
         });
     }
-    for (const view of lyricsViews) {
-        const markManualScroll = () => {
-            if (isPlayingNow() && view.synced) {
-                view.manualUntil = performance.now() + 4000;
-            }
-        };
-        view.viewport.addEventListener("wheel", markManualScroll, { passive: true });
-        view.viewport.addEventListener("touchstart", markManualScroll, { passive: true });
-        view.viewport.addEventListener("pointerdown", markManualScroll, { passive: true });
-        view.recenter?.addEventListener("click", () => {
-            view.manualUntil = 0;
-            view.recenter.hidden = true;
-            if (view.activeIndex >= 0 && view.lines[view.activeIndex]?.element) {
-                scrollLyricIntoCenter(view, view.lines[view.activeIndex].element, true);
-            }
-        });
-        // Bấm vào câu lời để tua thẳng đến mốc giây tương ứng (hoặc bắt đầu phát trên trang chi tiết).
-        view.viewport.addEventListener("click", event => {
-            const btn = event.target.closest("[data-lyric-seek]");
-            if (!btn) return;
-            const targetTime = Number(btn.dataset.lyricSeek);
-            if (!Number.isFinite(targetTime)) return;
-            view.manualUntil = 0;
-            if (view.key === "detail" && (current < 0 || tracks[current]?.dataset.trackId !== detailSongId)) {
-                select(0, targetTime);
-                return;
-            }
-            if (current < 0) return;
-            if (Number.isFinite(audio.duration) && audio.duration > 0) {
-                audio.currentTime = Math.min(targetTime, audio.duration);
-            } else {
-                resumeAt = targetTime;
-            }
-            if (audio.paused) play();
-            renderTimeline();
-            syncLyricsToTime(targetTime, true);
-        });
-    }
 
     document.addEventListener("click", event => {
         for (const { picker } of qualityPickers) {
@@ -1004,7 +834,6 @@
         qualityStatus = "";
         renderQuality();
         renderTimeline();
-        syncLyricsToTime(audio.currentTime, true);
     });
     audio.addEventListener("timeupdate", renderTimeline);
     audio.addEventListener("durationchange", renderTimeline);
@@ -1041,7 +870,6 @@
         }
     });
 
-    hydrateDetailLyricsFromDom();
     renderQuality();
     renderVolume();
     kickVisualizer();

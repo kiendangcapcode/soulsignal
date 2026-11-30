@@ -327,8 +327,8 @@
                         <span class="field-validation" data-valmsg-for="Tracks[${index}].FlacFile"></span>
                     </div>
                     <div class="field mb-0">
-                        <label>Lời đồng bộ (.lrc) <span class="optional-label">· Tùy chọn</span></label>
-                        <input type="file" class="form-control" name="Tracks[${index}].LyricsFile" accept=".lrc,.txt,text/plain" data-track-field="LyricsFile" />
+                        <label>Lời bài hát (.txt, .lrc) <span class="optional-label">· Tùy chọn</span></label>
+                        <input type="file" class="form-control" name="Tracks[${index}].LyricsFile" accept=".txt,.lrc,text/plain" data-track-field="LyricsFile" />
                         <span class="field-validation" data-valmsg-for="Tracks[${index}].LyricsFile"></span>
                     </div>
                 </div>
@@ -583,14 +583,11 @@
             if (picked) {
                 let text = "";
                 try { text = await picked.text(); } catch { /* ignore */ }
-                const synced = lrcStampPattern.test(text);
                 const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0).length;
                 lyricsDetect.hidden = false;
                 lyricsDetect.classList.add("is-found");
                 lyricsDetectTitle.textContent = `Đang dùng tệp lời bạn chọn: ${picked.name}`;
-                lyricsDetectNote.textContent = synced
-                    ? `Đã nhận lời đồng bộ chuẩn LRC (${lines} dòng).`
-                    : `Đã nhận lời bài hát dạng tĩnh (${lines} dòng).`;
+                lyricsDetectNote.textContent = `Đã nhận lời bài hát (${lines} dòng).`;
                 if (lyricsPreview && lyricsPreviewWrap) {
                     lyricsPreview.textContent = text.slice(0, 2000);
                     lyricsPreviewWrap.hidden = !text.trim();
@@ -600,10 +597,8 @@
             if (singleFlacMeta?.hasLyrics) {
                 lyricsDetect.hidden = false;
                 lyricsDetect.classList.add("is-found");
-                lyricsDetectTitle.textContent = singleFlacMeta.syncedLyrics
-                    ? `Đã tìm thấy lời đồng bộ (LRC) sẵn trong tệp FLAC (${singleFlacMeta.lyricsLines} dòng)`
-                    : `Đã tìm thấy lời bài hát sẵn trong tệp FLAC (${singleFlacMeta.lyricsLines} dòng)`;
-                lyricsDetectNote.textContent = "Bạn không cần tải thêm tệp .lrc — hệ thống sẽ tự tách lời này khi gửi bài.";
+                lyricsDetectTitle.textContent = `Đã tìm thấy lời bài hát sẵn trong tệp FLAC (${singleFlacMeta.lyricsLines} dòng)`;
+                lyricsDetectNote.textContent = "Bạn không cần tải thêm tệp lời — hệ thống sẽ tự tách lời này khi gửi bài.";
                 if (lyricsPreview && lyricsPreviewWrap) {
                     lyricsPreview.textContent = singleFlacMeta.lyricsText.slice(0, 2000);
                     lyricsPreviewWrap.hidden = false;
@@ -637,7 +632,7 @@
             if (lyricsFile) {
                 pills.push({ ok: true, text: `✓ Dùng lời: ${lyricsFile.name}` });
             } else if (meta.hasLyrics) {
-                pills.push({ ok: true, text: meta.syncedLyrics ? `✓ Có lời đồng bộ sẵn (${meta.lyricsLines} dòng)` : `✓ Có lời tĩnh sẵn (${meta.lyricsLines} dòng)` });
+                pills.push({ ok: true, text: `✓ Có lời bài hát sẵn (${meta.lyricsLines} dòng)` });
             } else {
                 pills.push({ ok: false, text: "Chưa có lời nhúng trong FLAC" });
             }

@@ -98,8 +98,8 @@
                     <small class="field-help">FLAC, tối đa 50 MB, tối đa 30 phút. Hệ thống tự đọc thời lượng và tạo MP3 128 kbps / 320 kbps.</small>
                 </div>
                 <div class="field">
-                    <label asp-for="LyricsFile">Lời bài hát đồng bộ (.lrc) <span class="optional-label">· Không bắt buộc</span></label>
-                    <input class="form-control" asp-for="LyricsFile" type="file" accept=".lrc,.txt,text/plain" data-single-lyrics />
+                    <label asp-for="LyricsFile">Lời bài hát (.txt, .lrc) <span class="optional-label">· Không bắt buộc</span></label>
+                    <input class="form-control" asp-for="LyricsFile" type="file" accept=".txt,.lrc,text/plain" data-single-lyrics />
                     <span asp-validation-for="LyricsFile" class="field-validation"></span>
                     <div class="media-detect-box" data-lyrics-detect hidden>
                         <div class="media-detect-text">
@@ -148,9 +148,9 @@
                                     <span class="field-validation" data-valmsg-for="Tracks[@i].FlacFile"></span>
                                 </div>
                                 <div class="field mb-0">
-                                    <label>Lời đồng bộ (.lrc) <span class="optional-label">· Tùy chọn</span></label>
+                                    <label>Lời bài hát (.txt, .lrc) <span class="optional-label">· Tùy chọn</span></label>
                                     <input type="file" class="form-control" name="Tracks[@i].LyricsFile"
-                                           accept=".lrc,.txt,text/plain" data-track-field="LyricsFile" />
+                                           accept=".txt,.lrc,text/plain" data-track-field="LyricsFile" />
                                     <span class="field-validation" data-valmsg-for="Tracks[@i].LyricsFile"></span>
                                 </div>
                             </div>

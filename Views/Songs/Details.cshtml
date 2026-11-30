@@ -84,7 +84,7 @@
         }
     </div>
 </section>
-<section class="detail-studio" data-detail-studio data-song-id="@song.Id" aria-label="Sóng nhạc và lời bài hát đồng bộ">
+<section class="detail-studio" data-detail-studio data-song-id="@song.Id" aria-label="Sóng nhạc và lời bài hát">
     <div class="visualizer-panel detail-visualizer-panel" data-visualizer-panel="detail">
         <div class="detail-panel-head">
             <div>
@@ -101,43 +101,27 @@
     <div class="lyrics-panel detail-lyrics-panel" data-lyrics-panel="detail">
         <div class="lyrics-panel-head">
             <div>
-                <p class="eyebrow">LỜI BÀI HÁT ĐỒNG BỘ</p>
+                <p class="eyebrow">LỜI BÀI HÁT</p>
                 <h2>Lời bài hát</h2>
             </div>
-            <span class="lyrics-sync-pill" data-lyrics-badge="detail">@(Model.Lyrics.Synced ? "Đồng bộ · LRC" : Model.Lyrics.HasLyrics ? "Lời tĩnh" : "Chưa có lời")</span>
         </div>
-        <div class="lyrics-viewport" data-lyrics-viewport="detail" tabindex="0" aria-live="off">
+        <div class="lyrics-viewport" data-lyrics-viewport="detail" tabindex="0">
             @if (Model.Lyrics.HasLyrics)
             {
                 <ol class="lyrics-list">
-                    @for (var i = 0; i < Model.Lyrics.Lines.Count; i++)
+                    @foreach (var line in Model.Lyrics.Lines)
                     {
-                        var line = Model.Lyrics.Lines[i];
-                        var timeSeconds = line.Time;
-                        <li class="lyrics-line" data-lyric-index="@i" data-lyric-time="@(timeSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture))">
-                            @if (timeSeconds.HasValue)
-                            {
-                                var mins = (int)(timeSeconds.Value / 60);
-                                var secs = (int)(timeSeconds.Value % 60);
-                                <button type="button" class="lyrics-line-btn" data-lyric-seek="@timeSeconds.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-                                    <span class="lyrics-timestamp">@($"{mins:00}:{secs:00}")</span>
-                                    <span class="lyrics-text">@line.Text</span>
-                                </button>
-                            }
-                            else
-                            {
-                                <span class="lyrics-text">@line.Text</span>
-                            }
+                        <li class="lyrics-line">
+                            <span class="lyrics-text">@line</span>
                         </li>
                     }
                 </ol>
             }
             else
             {
-                <p class="lyrics-empty">Bài hát này chưa có tệp lời đồng bộ (.lrc).</p>
+                <p class="lyrics-empty">Bài hát này chưa có lời bài hát.</p>
             }
         </div>
-        <button type="button" class="lyrics-recenter" data-lyrics-recenter="detail" hidden>Về câu đang hát</button>
     </div>
 </section>
 <section class="detail-bottom @(offerVip ? "" : "d-block")">
@@ -155,16 +139,16 @@
                 <div class="notice upload-errors" role="alert">@lyricsError</div>
             }
             <details class="demo-accounts lyrics-editor">
-                <summary>Cập nhật lời bài hát đồng bộ (.lrc)</summary>
-                <p>Dán nội dung chuẩn <code>[mm:ss.xx] Câu hát</code> hoặc chọn tệp <code>.lrc</code> (tối đa 256 KB). Để trống để xóa lời hiện tại.</p>
+                <summary>Cập nhật lời bài hát</summary>
+                <p>Nhập từng dòng lời bài hát hoặc chọn tệp <code>.txt</code> / <code>.lrc</code> (tối đa 256 KB). Để trống để xóa lời hiện tại.</p>
                 <form method="post" asp-controller="Songs" asp-action="SaveLyrics" asp-route-id="@song.Id" enctype="multipart/form-data" class="lyrics-editor-form">
                     <div class="field">
-                        <label for="lyrics-file">Tải tệp .lrc (tùy chọn, ưu tiên hơn ô văn bản)</label>
-                        <input id="lyrics-file" name="lyricsFile" type="file" accept=".lrc,.txt,text/plain" />
+                        <label for="lyrics-file">Tải tệp lời .txt hoặc .lrc (tùy chọn, ưu tiên hơn ô văn bản)</label>
+                        <input id="lyrics-file" name="lyricsFile" type="file" accept=".txt,.lrc,text/plain" />
                     </div>
                     <div class="field">
-                        <label for="lyrics-text">Hoặc dán nội dung LRC trực tiếp</label>
-                        <textarea id="lyrics-text" name="lyricsText" rows="8" placeholder="[00:02.00] Câu hát đầu tiên&#10;[00:06.50] Câu hát tiếp theo">@Model.Lyrics.Raw</textarea>
+                        <label for="lyrics-text">Hoặc nhập lời bài hát trực tiếp</label>
+                        <textarea id="lyrics-text" name="lyricsText" rows="8" placeholder="Câu hát đầu tiên&#10;Câu hát tiếp theo">@Model.Lyrics.Raw</textarea>
                     </div>
                     <button type="submit" class="button button-primary button-small">Lưu lời bài hát</button>
                 </form>

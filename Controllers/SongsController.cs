@@ -40,7 +40,7 @@ public class SongsController(ApplicationDbContext db, IWebHostEnvironment enviro
         });
     }
 
-    // Trả lời bài hát chuẩn LRC đã phân tích mốc thời gian để đồng bộ với thanh phát.
+    // Trả lời bài hát dạng danh sách dòng chữ JSON cho khung hiển thị lời.
     [HttpGet, ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> Lyrics(int id, CancellationToken cancellationToken)
     {
@@ -55,12 +55,11 @@ public class SongsController(ApplicationDbContext db, IWebHostEnvironment enviro
             title = song.Title,
             artist = song.Artist,
             hasLyrics = payload.HasLyrics,
-            synced = payload.Synced,
-            lines = payload.Lines.Select(line => new { time = line.Time, text = line.Text })
+            lines = payload.Lines
         });
     }
 
-    // Admin hoặc nhà phân phối sở hữu bài có thể dán hoặc tải tệp .lrc để cập nhật lời đồng bộ.
+    // Admin hoặc nhà phân phối sở hữu bài có thể dán hoặc tải tệp .txt / .lrc để cập nhật lời bài hát.
     [HttpPost, Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Distributor}")]
     public async Task<IActionResult> SaveLyrics(int id, string? lyricsText, IFormFile? lyricsFile, CancellationToken cancellationToken)
     {
@@ -75,7 +74,7 @@ public class SongsController(ApplicationDbContext db, IWebHostEnvironment enviro
             if (!string.Equals(extension, ".lrc", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(extension, ".txt", StringComparison.OrdinalIgnoreCase))
             {
-                TempData["LyricsError"] = "Chỉ hỗ trợ tệp lời .lrc hoặc .txt.";
+                TempData["LyricsError"] = "Chỉ hỗ trợ tệp lời .txt hoặc .lrc.";
                 return RedirectToAction(nameof(Details), new { id });
             }
             if (lyricsFile.Length > LyricsService.MaxLyricsBytes)
@@ -90,7 +89,7 @@ public class SongsController(ApplicationDbContext db, IWebHostEnvironment enviro
         try
         {
             var saved = await lyrics.SaveAsync(song.Id, content, cancellationToken);
-            TempData["Success"] = saved ? "Đã lưu lời bài hát đồng bộ." : "Đã xóa lời bài hát.";
+            TempData["Success"] = saved ? "Đã lưu lời bài hát." : "Đã xóa lời bài hát.";
         }
         catch (InvalidOperationException ex)
         {

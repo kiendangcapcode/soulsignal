@@ -3,7 +3,7 @@
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var isCatalog = controller == "Home" && action == "Index";
     var isFavorites = controller == "Favorites" && action == "Index";
-    // Nạp thanh phát kèm sóng nhạc và lời đồng bộ trên các trang nghe nhạc, hồ sơ nhà phân phối và duyệt bài.
+    // Nạp thanh phát kèm sóng nhạc và lời bài hát trên các trang nghe nhạc, hồ sơ nhà phân phối và duyệt bài.
     var hasPlayer = isCatalog || isFavorites
         || (controller == "Songs" && action == "Details")
         || (controller == "Distributor" && action == "Details")
