@@ -9,16 +9,21 @@
 <div class="auth-layout vip-plan-layout">
     <section class="auth-intro" aria-labelledby="vip-title">
         <p class="eyebrow">SOUL SIGNAL VIP</p>
-        <h1 id="vip-title">Nghe nhạc<br /><span class="accent">chất lượng FLAC.</span></h1>
-        <p>Thưởng thức bản FLAC của các bài đã duyệt và tải về những bài có quyền tải.</p>
+        <h1 id="vip-title">Âm thanh nguyên bản.<br /><span class="accent">Trọn vẹn từng nốt nhạc.</span></h1>
+        <p>Nâng cấp trải nghiệm nghe nhạc không giới hạn với chất lượng Lossless chuẩn phòng thu.</p>
+        <ul class="check-list">
+            <li>Nghe nhạc chất lượng Lossless (FLAC) sắc nét, giữ nguyên chi tiết âm thanh</li>
+            <li>Tải tệp FLAC gốc về máy để nghe ngoại tuyến bất cứ lúc nào</li>
+            <li>Chuyển đổi mượt mà giữa MP3 và FLAC ngay trên thanh phát</li>
+        </ul>
         <div class="auth-decoration" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
             <span></span><span></span><span></span><span></span>
         </div>
     </section>
     <section class="auth-card" aria-labelledby="vip-plan-title">
-        <p class="eyebrow">GÓI NGHE NHẠC</p>
-        <h2 id="vip-plan-title">@(Model.Plan?.Name ?? "Gói VIP")</h2>
+        <p class="eyebrow">GÓI THÀNH VIÊN</p>
+        <h2 id="vip-plan-title">@(Model.Plan?.Name ?? "Soul Signal VIP")</h2>
         @if (TempData["VipSuccess"] is string success)
         {
             <div class="notice notice-success" role="status">@success</div>
@@ -31,11 +36,11 @@
         {
             var localEndsAt = endsAt.ToOffset(TimeSpan.FromHours(7));
             <p class="auth-subtitle">
-                <strong>VIP đang hoạt động</strong><br />
-                Hết hạn lúc <time datetime="@localEndsAt.ToString("O", CultureInfo.InvariantCulture)">@localEndsAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time> (giờ Việt Nam).
+                <strong>Đặc quyền VIP đang hoạt động</strong><br />
+                Hiệu lực đến <time datetime="@localEndsAt.ToString("O", CultureInfo.InvariantCulture)">@localEndsAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time>.
             </p>
             <a class="button button-primary button-full" asp-controller="Home" asp-action="Index">
-                Khám phá bài hát <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                Khám phá âm nhạc <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             </a>
         }
         else
@@ -44,7 +49,7 @@
             {
                 var localExpiredAt = expiredAt.ToOffset(TimeSpan.FromHours(7));
                 <p class="vip-expiry-note">
-                    VIP đã hết hạn lúc <time datetime="@localExpiredAt.ToString("O", CultureInfo.InvariantCulture)">@localExpiredAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time> (giờ Việt Nam).
+                    Gói VIP trước đã hết hạn lúc <time datetime="@localExpiredAt.ToString("O", CultureInfo.InvariantCulture)">@localExpiredAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time>.
                 </p>
             }
             if (Model.Plan is { } plan)
@@ -53,49 +58,24 @@
             }
             if (Model.CheckoutEnabled && pending is not null)
             {
-                <p class="auth-subtitle">Bạn có đơn <strong>@pending.Code</strong> đang chờ thanh toán qua VietQR.</p>
+                <p class="auth-subtitle">Bạn có đơn <strong>@pending.Code</strong> đang chờ thanh toán.</p>
                 <a class="button button-primary button-full" asp-action="Checkout" asp-route-id="@pending.Id">Tiếp tục thanh toán</a>
             }
             else if (Model.CheckoutEnabled && Model.Plan is { } availablePlan)
             {
-                <p class="auth-subtitle">Thanh toán nhanh bằng mã VietQR 24/7. Gói VIP kích hoạt ngay sau khi xác nhận giao dịch.</p>
+                <p class="auth-subtitle">Thanh toán nhanh qua VietQR 24/7. Kích hoạt tức thì, không tự động gia hạn.</p>
                 @* RequestId giúp nhận ra cùng một yêu cầu tạo đơn khi form được gửi lại. *@
                 <form asp-controller="Vip" asp-action="Start" method="post">
                     <input type="hidden" name="requestId" value="@Model.RequestId" />
                     <input type="hidden" name="planId" value="@availablePlan.Id" />
-                    <button class="button button-primary button-full" type="submit">Đăng ký VIP ngay</button>
+                    <button class="button button-primary button-full" type="submit">Nâng cấp VIP ngay</button>
                 </form>
             }
             else
             {
-                <p class="auth-subtitle">Hiện chưa mở đăng ký gói VIP.</p>
+                <p class="auth-subtitle">Gói VIP hiện chưa mở đăng ký.</p>
             }
         }
-        <p class="auth-switch"><a asp-controller="Home" asp-action="Policy" asp-fragment="vip">Chính sách VIP và tải nhạc ↗</a></p>
+        <p class="auth-switch"><a asp-controller="Home" asp-action="Policy" asp-fragment="vip">Điều khoản gói VIP ↗</a></p>
     </section>
 </div>
-@if (Model.Orders.Count > 0)
-{
-    <section class="vip-history panel" aria-labelledby="vip-history-title">
-        <div class="panel-heading">
-            <h2 id="vip-history-title">Đơn đăng ký gần đây</h2>
-        </div>
-        <ul class="vip-order-list">
-            @foreach (var order in Model.Orders)
-            {
-                var localCreatedAt = order.CreatedAt.ToOffset(TimeSpan.FromHours(7));
-                <li>
-                    <div class="vip-order-identity">
-                        <a asp-action="Checkout" asp-route-id="@order.Id">@order.Code</a>
-                        <span>@order.PlanName</span>
-                    </div>
-                    <div class="vip-order-history-amount">
-                        <strong>@order.Amount.ToString("N0", vietnamese) đ</strong>
-                        <time datetime="@localCreatedAt.ToString("O", CultureInfo.InvariantCulture)">@localCreatedAt.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)</time>
-                    </div>
-                    <partial name="_OrderStatus" model="order.Status" />
-                </li>
-            }
-        </ul>
-    </section>
-}

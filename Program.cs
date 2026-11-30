@@ -6,6 +6,9 @@ using SoulSignal.Models;
 using SoulSignal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+// Cho phép mỗi máy ghi đè cấu hình cục bộ bằng appsettings.Local.json (đã loại trừ trong .gitignore).
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+builder.Configuration.AddEnvironmentVariables();
 // Kiểm tra token chống giả mạo cho các action thay đổi dữ liệu.
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
