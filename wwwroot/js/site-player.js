@@ -448,7 +448,7 @@
         stageOpen = Boolean(open) && current >= 0;
         stage.hidden = !stageOpen;
         stageToggle.setAttribute("aria-expanded", String(stageOpen));
-        stageToggle.setAttribute("aria-label", stageOpen ? "Thu gọn sóng nhạc và lời bài hát" : "Mở sóng nhạc và lời bài hát");
+        stageToggle.setAttribute("aria-label", stageOpen ? "Thu gọn lời và hiệu ứng" : "Mở lời và hiệu ứng");
         if (stageOpen) kickVisualizer();
     }
 
