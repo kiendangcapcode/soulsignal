@@ -739,17 +739,7 @@ button:disabled { cursor: wait; opacity: .65; }
     .cover-action { font-size: 7px; padding: 4px 6px; }
 }
 
-/* Sóng nhạc thời gian thực và khung lời bài hát đồng bộ (.lrc). */
-.player-mini-wave {
-    width: 82px;
-    height: 28px;
-    flex: 0 0 auto;
-    border-radius: 6px;
-    background: #171c15;
-    border: 1px solid #303b29;
-    padding: 3px 5px;
-    display: block;
-}
+/* Sóng nhạc thời gian thực và khung lời bài hát. */
 .stage-toggle-btn {
     display: inline-flex;
     align-items: center;
@@ -1005,9 +995,6 @@ button:disabled { cursor: wait; opacity: .65; }
     .visualizer-panel { min-height: 180px; }
     .visualizer-stage-box, .visualizer-canvas { min-height: 165px; }
     .lyrics-panel, .detail-lyrics-panel { min-height: 220px; max-height: 280px; }
-}
-@media (max-width: 720px) {
-    .player-mini-wave { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .player-stage-inner, .stage-live-badge.is-playing .stage-live-dot { animation: none; }

@@ -33,7 +33,6 @@
     const visualizerPanels = Array.from(document.querySelectorAll("[data-visualizer-panel]"));
     const visualizerGlows = Array.from(document.querySelectorAll("[data-visualizer-glow]"));
     const waveCanvases = {
-        mini: document.querySelector('[data-wave-canvas="mini"]'),
         stage: document.querySelector('[data-wave-canvas="stage"]'),
         detail: document.querySelector('[data-wave-canvas="detail"]')
     };
@@ -85,7 +84,6 @@
 
     // Trạng thái Web Audio API cho cột sóng đa sắc mượt theo delta-time (60Hz / 120Hz / 144Hz / 240Hz).
     const FULL_BARS = 60;
-    const MINI_BARS = 18;
     const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     let audioCtx = null;
     let analyser = null;
@@ -98,8 +96,6 @@
     const fullPeaks = new Float32Array(FULL_BARS);
     const fullPeakHold = new Float32Array(FULL_BARS);
     const fullPeakVel = new Float32Array(FULL_BARS);
-    const miniRaw = new Float32Array(MINI_BARS);
-    const miniLevels = new Float32Array(MINI_BARS);
     const idleFullLevels = new Float32Array(FULL_BARS);
     const idleFullPeaks = new Float32Array(FULL_BARS);
 
@@ -127,7 +123,6 @@
     }
 
     const fullBarPalette = Array.from({ length: FULL_BARS }, (_, i) => spectrumColorAt(i / (FULL_BARS - 1)));
-    const miniBarPalette = Array.from({ length: MINI_BARS }, (_, i) => spectrumColorAt(i / (MINI_BARS - 1)));
 
     const formatTime = seconds => {
         const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -336,25 +331,6 @@
         }
     }
 
-    function drawMiniWave(canvas, levels) {
-        const surface = fitCanvas(canvas);
-        if (!surface) return;
-        const { ctx, width, height } = surface;
-        ctx.clearRect(0, 0, width, height);
-
-        const step = width / levels.length;
-        const barW = Math.max(2, step * 0.60);
-
-        for (let i = 0; i < levels.length; i++) {
-            const h = Math.max(3, levels[i] * (height - 2));
-            const x = i * step + (step - barW) / 2;
-            const y = (height - h) / 2;
-            const [r, g, b] = miniBarPalette[i];
-            ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-            roundedBar(ctx, x, y, barW, h, barW / 2);
-        }
-    }
-
     function updateVisualizerChrome(playing, bass) {
         for (const panel of visualizerPanels) {
             const isDetail = panel.dataset.visualizerPanel === "detail";
@@ -384,9 +360,7 @@
         }
 
         const fullStats = sampleSpectrum(fullRaw, fullLevels, fullPeaks, fullPeakHold, fullPeakVel, playing, dt);
-        const miniStats = sampleSpectrum(miniRaw, miniLevels, null, null, null, playing, dt);
 
-        if (waveCanvases.mini) drawMiniWave(waveCanvases.mini, miniLevels);
         if (waveCanvases.stage && stageOpen) {
             drawFullBars(waveCanvases.stage, fullLevels, fullPeaks);
         }
@@ -402,7 +376,7 @@
         updateVisualizerChrome(playing, fullStats.bass);
 
         // Tiếp tục chạy ở tần số quét thật của màn hình khi đang phát hoặc khi cột sóng đang hạ mượt về 0.
-        if (playing || fullStats.maxLevel > 0.003 || miniStats.maxLevel > 0.003) {
+        if (playing || fullStats.maxLevel > 0.003) {
             rafId = window.requestAnimationFrame(renderVisualizerFrame);
         } else {
             lastFrameTs = 0;

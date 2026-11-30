@@ -41,7 +41,6 @@
             <a data-player-title></a>
             <span data-player-artist></span>
         </div>
-        <canvas class="player-mini-wave" data-wave-canvas="mini" width="96" height="30" aria-hidden="true"></canvas>
         @if (User.IsInRole(AppRoles.Listener) || User.Identity?.IsAuthenticated != true)
         {
             <div data-player-favorite>
