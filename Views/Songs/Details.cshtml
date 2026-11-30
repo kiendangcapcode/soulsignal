@@ -12,7 +12,7 @@
 }
 <a class="back-link" asp-controller="Home" asp-action="Index">← Trở về khám phá</a>
 <section class="track-detail" aria-labelledby="track-title">
-    <div class="track-art">
+    <div class="track-art" data-cover-play="@song.Id" role="button" tabindex="0" aria-label="Phát @song.Title" title="Bấm để phát / tạm dừng">
         <img src="@song.CoverPath" alt="Ảnh bìa @song.Title" width="600" height="600" />
     </div>
     <div class="track-content">

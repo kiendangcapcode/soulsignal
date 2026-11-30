@@ -168,7 +168,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* Trang chi tiết và bộ điều khiển audio mặc định của trình duyệt. */
 .back-link { display: inline-block; margin-bottom: 28px; color: #afc29d; font-size: 12px; }
 .track-detail { display: grid; grid-template-columns: minmax(200px, 350px) minmax(0, 1fr); gap: 42px; align-items: center; }
-.track-art img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; box-shadow: 0 25px 65px #0004; }
+.track-art { overflow: hidden; border-radius: 16px; }
+.track-art img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; box-shadow: 0 25px 65px #0004; transition: transform .22s ease; }
+[data-cover-play] { cursor: pointer; }
+.track-art[data-cover-play]:hover img { transform: scale(1.025); }
 .track-content h1 { font-size: 45px; font-weight: 500; margin-bottom: 12px; }
 .track-artist { font-size: 17px; color: #c1cfb4; margin-bottom: 15px; }
 .track-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; color: #b0c39c; margin-bottom: 18px; }

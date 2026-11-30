@@ -754,6 +754,23 @@
             else select(index);
         });
     });
+    // Bấm trực tiếp vào ảnh bìa bài hát/album (ở Khám phá, Yêu thích hoặc Chi tiết) để phát hoặc tạm dừng ngay.
+    document.querySelectorAll("[data-cover-play]").forEach(coverEl => {
+        const triggerCoverPlay = event => {
+            if (event.type === "click" && (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) return;
+            if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+            const songId = coverEl.dataset.coverPlay;
+            const index = tracks.findIndex(track => track.dataset.trackId === songId);
+            if (index < 0) return;
+            event.preventDefault();
+            if (index === current) togglePlayback();
+            else select(index);
+        };
+        coverEl.addEventListener("click", triggerCoverPlay);
+        if (coverEl.tagName !== "A") {
+            coverEl.addEventListener("keydown", triggerCoverPlay);
+        }
+    });
     if (native) native.hidden = true;
     if (qualityFallback) qualityFallback.hidden = true;
     for (const favorite of favoriteControls) {

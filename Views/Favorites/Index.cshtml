@@ -26,7 +26,8 @@
             var hasFlac = Model.FlacSongIds.Contains(song.Id);
             var canStreamFlac = hasFlac && Model.HasActiveVip;
             <li class="favorite-row" data-favorite-row>
-                <img class="favorite-cover" src="@song.CoverPath" alt="" width="48" height="48" loading="lazy" />
+                <img class="favorite-cover" src="@song.CoverPath" alt="Phát @song.Title" width="48" height="48" loading="lazy"
+                     data-cover-play="@song.Id" role="button" tabindex="0" title="Bấm để phát @song.Title" />
                 <div class="favorite-song">
                     <a asp-controller="Songs" asp-action="Details" asp-route-id="@song.Id" title="@song.Title">@song.Title</a>
                     <partial name="_ArtistLinks" model="song.Artist" />

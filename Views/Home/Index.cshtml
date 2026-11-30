@@ -98,7 +98,7 @@
                 <article class="song-card">
                     <div class="song-card-art">
                         <a class="song-cover-link" asp-controller="Songs" asp-action="Details"
-                           asp-route-id="@song.Id" aria-label="Chi tiết @song.Title">
+                           asp-route-id="@song.Id" data-cover-play="@song.Id" aria-label="Phát @song.Title" title="Bấm để phát @song.Title">
                             <img class="song-cover" src="@song.CoverPath" alt="Ảnh bìa @song.Title"
                                  width="480" height="480" loading="lazy" />
                             <span class="cover-genre">@song.Genre.Name</span>
