@@ -1,5 +1,4 @@
 @model LoginViewModel
-@inject IWebHostEnvironment HostEnvironment
 @{
     ViewData["Title"] = "Đăng nhập";
 }
@@ -25,7 +24,7 @@
             <div class="field">
                 <label asp-for="Email">Email hoặc tên đăng nhập</label>
                 <input class="form-control" asp-for="Email" type="text" autocomplete="username"
-                       placeholder="Ví dụ: distrokid" required maxlength="256" />
+                       placeholder="Nhập email hoặc tên đăng nhập" required maxlength="256" />
                 <span asp-validation-for="Email" class="field-validation"></span>
             </div>
             <div class="field">
@@ -46,25 +45,5 @@
             Chưa có tài khoản?
             <a asp-controller="Account" asp-action="Register">Đăng ký ngay</a>
         </p>
-        @* Chỉ hiện gợi ý tài khoản mẫu trong môi trường chạy thử. *@
-        @if (HostEnvironment.IsDevelopment())
-        {
-            <details class="demo-accounts">
-                <summary>Tài khoản dùng thử cho bản demo</summary>
-                <dl>
-                    <div><dt>Người nghe</dt><dd><code>listener</code></dd></div>
-                    <div><dt>Người nghe thường</dt><dd><code>thuong</code></dd></div>
-                    <div><dt>VIP còn hạn</dt><dd><code>vip</code></dd></div>
-                    <div><dt>VIP hết hạn</dt><dd><code>viphethan</code></dd></div>
-                    <div><dt>Thử mua VIP</dt><dd><code>listener2</code></dd></div>
-                    <div><dt>Admin</dt><dd><code>admin</code></dd></div>
-                    <div><dt>DistroKid</dt><dd><code>distrokid</code></dd></div>
-                    <div><dt>TuneCore</dt><dd><code>tunecore</code></dd></div>
-                    <div><dt>CD Baby</dt><dd><code>cdbaby</code></dd></div>
-                </dl>
-                <p>Mật khẩu chung: <code>123456</code></p>
-                <small>Trạng thái VIP trong danh sách là trạng thái khi tạo dữ liệu mẫu. Hạn sử dụng và giao dịch được lưu sau mỗi lần thử.</small>
-            </details>
-        }
     </section>
 </div>
