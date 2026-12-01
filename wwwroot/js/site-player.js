@@ -470,6 +470,7 @@
             const action = active ? label : "Phát";
             track.classList.toggle("is-current", active);
             track.setAttribute("aria-label", `${action} ${track.dataset.trackTitle}`);
+            track.title = action;
             track.querySelector("[data-play-label]").textContent = action;
             renderIcon(track, active && playing ? "pause" : "play");
         });
