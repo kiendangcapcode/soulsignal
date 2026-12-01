@@ -21,13 +21,37 @@ public class SongsController(ApplicationDbContext db, IWebHostEnvironment enviro
         if (song is null) return NotFound();
         if (!await CanAccessAsync(song)) return AccessFailure();
         // Giao diện cần biết cả tệp FLAC có sẵn và quyền nghe của người dùng để hiện nút phù hợp.
+        var hasActiveVip = await vip.HasActiveListenerAsync(User, cancellationToken);
         var hasFlac = song.Status == SongStatus.Approved && audio.FindStoredFile(song.FlacFileName) is not null;
-        var canStreamFlac = hasFlac && await vip.HasActiveListenerAsync(User, cancellationToken);
-        var isFavorite = User.IsInRole(AppRoles.Listener)
-            && User.FindFirstValue(ClaimTypes.NameIdentifier) is string listenerId
+        var canStreamFlac = hasFlac && hasActiveVip;
+        var listenerId = User.IsInRole(AppRoles.Listener) ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        var isFavorite = listenerId is not null
             && await db.FavoriteSongs.AnyAsync(x => x.UserId == listenerId && x.SongId == id, cancellationToken);
         var songLyrics = await lyrics.LoadAsync(song, cancellationToken);
         var canEditLyrics = await CanManageLyricsAsync(song);
+
+        // Nạp danh sách bài gợi ý tiếp theo (ưu tiên cùng thể loại) để người nghe có thể bấm Next và tự chuyển bài.
+        var upNextSongs = song.Status == SongStatus.Approved
+            ? await db.Songs.AsNoTracking()
+                .Include(x => x.Genre)
+                .Where(x => x.Status == SongStatus.Approved && x.Id != song.Id)
+                .OrderByDescending(x => x.GenreId == song.GenreId)
+                .ThenByDescending(x => x.CreatedAt)
+                .Take(8)
+                .ToListAsync(cancellationToken)
+            : [];
+        var upNextFlacIds = upNextSongs
+            .Where(x => audio.FindStoredFile(x.FlacFileName) is not null)
+            .Select(x => x.Id)
+            .ToHashSet();
+        var upNextIds = upNextSongs.Select(x => x.Id).ToList();
+        var upNextFavoriteIds = listenerId is not null && upNextIds.Count > 0
+            ? (await db.FavoriteSongs.AsNoTracking()
+                .Where(x => x.UserId == listenerId && upNextIds.Contains(x.SongId))
+                .Select(x => x.SongId)
+                .ToListAsync(cancellationToken)).ToHashSet()
+            : [];
+
         return View(new SongDetailsViewModel
         {
             Song = song,
@@ -36,7 +60,11 @@ public class SongsController(ApplicationDbContext db, IWebHostEnvironment enviro
             CanDownloadFlac = canStreamFlac && song.AllowDownload,
             IsFavorite = isFavorite,
             Lyrics = songLyrics,
-            CanEditLyrics = canEditLyrics
+            CanEditLyrics = canEditLyrics,
+            UpNextSongs = upNextSongs,
+            UpNextFlacSongIds = upNextFlacIds,
+            UpNextFavoriteSongIds = upNextFavoriteIds,
+            HasActiveVip = hasActiveVip
         });
     }
 

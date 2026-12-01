@@ -30,6 +30,10 @@ public class SongDetailsViewModel
     public bool IsFavorite { get; set; }
     public LyricsPayload Lyrics { get; set; } = LyricsPayload.Empty;
     public bool CanEditLyrics { get; set; }
+    public IReadOnlyList<Song> UpNextSongs { get; set; } = [];
+    public HashSet<int> UpNextFlacSongIds { get; set; } = [];
+    public HashSet<int> UpNextFavoriteSongIds { get; set; } = [];
+    public bool HasActiveVip { get; set; }
 }
 
 // Số lượng theo trạng thái và danh sách bài gần đây cho trang quản trị.

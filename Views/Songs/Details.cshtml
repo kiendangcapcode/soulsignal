@@ -181,3 +181,41 @@
         </aside>
     }
 </section>
+@if (Model.UpNextSongs.Count > 0)
+{
+    <section class="catalog-section" aria-labelledby="up-next-title">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">GỢI Ý PHÁT TỰ ĐỘNG</p>
+                <h2 id="up-next-title">Tiếp theo</h2>
+            </div>
+        </div>
+        <div class="song-grid">
+            @foreach (var nextSong in Model.UpNextSongs)
+            {
+                var nextHasFlac = Model.UpNextFlacSongIds.Contains(nextSong.Id);
+                var nextCanStreamFlac = nextHasFlac && Model.HasActiveVip;
+                <article class="song-card">
+                    <div class="song-card-art">
+                        <a class="song-cover-link" asp-controller="Songs" asp-action="Details"
+                           asp-route-id="@nextSong.Id" data-cover-play="@nextSong.Id" aria-label="Phát @nextSong.Title" title="Bấm để phát @nextSong.Title">
+                            <img class="song-cover" src="@nextSong.CoverPath" alt="Ảnh bìa @nextSong.Title"
+                                 width="480" height="480" loading="lazy" />
+                            <span class="cover-genre">@nextSong.Genre.Name</span>
+                        </a>
+                        <partial name="_PlaybackLink" model="new PlaybackLinkViewModel(nextSong, nextCanStreamFlac, nextCanStreamFlac && nextSong.AllowDownload, Compact: true, HasFlac: nextHasFlac, IsFavorite: Model.UpNextFavoriteSongIds.Contains(nextSong.Id))" />
+                    </div>
+                    <div class="song-info">
+                        <div>
+                            <h3><a asp-controller="Songs" asp-action="Details" asp-route-id="@nextSong.Id" title="@nextSong.Title">@nextSong.Title</a></h3>
+                            <p class="song-artists">
+                                <partial name="_ArtistLinks" model="nextSong.Artist" />
+                            </p>
+                        </div>
+                        <span class="song-duration">@($"{nextSong.DurationSeconds / 60}:{nextSong.DurationSeconds % 60:00}")</span>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
