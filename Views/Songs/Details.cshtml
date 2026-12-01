@@ -27,10 +27,6 @@
             <span data-quality-fallback>@quality</span>
             <partial name="_QualityPicker" model="false" />
         </div>
-        @if (!string.IsNullOrWhiteSpace(song.Description))
-        {
-            <p class="track-description">@song.Description</p>
-        }
         <div class="track-actions">
             @* Trình phát HTML dùng được khi JavaScript chưa chạy. Khi có quyền FLAC, MP3 là nguồn dự phòng. *@
             <audio id="track-audio" data-player-native controls controlslist="nodownload" preload="none"
@@ -112,75 +108,78 @@
         </div>
     </div>
 </section>
-<section class="detail-bottom @(offerVip ? "" : "d-block")">
-    <div>
-        <p class="eyebrow">THÔNG TIN BÀI HÁT</p>
-        <h2>@song.Title</h2>
-        @if (!string.IsNullOrWhiteSpace(song.Description))
+@{
+    var hasDetailTools = Model.CanEditLyrics || canSeeInternal;
+}
+@if (hasDetailTools || offerVip)
+{
+    <section class="detail-bottom @(hasDetailTools && offerVip ? "" : "d-block")">
+        @if (hasDetailTools)
         {
-            <p>@song.Description</p>
+            <div>
+                @if (Model.CanEditLyrics)
+                {
+                    if (TempData["LyricsError"] is string lyricsError)
+                    {
+                        <div class="notice upload-errors" role="alert">@lyricsError</div>
+                    }
+                    <details class="demo-accounts lyrics-editor">
+                        <summary>Cập nhật lời bài hát</summary>
+                        <p>Nhập từng dòng lời bài hát hoặc chọn tệp <code>.txt</code> / <code>.lrc</code> (tối đa 256 KB). Để trống để xóa lời hiện tại.</p>
+                        <form method="post" asp-controller="Songs" asp-action="SaveLyrics" asp-route-id="@song.Id" enctype="multipart/form-data" class="lyrics-editor-form">
+                            <div class="field">
+                                <label for="lyrics-file">Tải tệp lời .txt hoặc .lrc (tùy chọn, ưu tiên hơn ô văn bản)</label>
+                                <input id="lyrics-file" name="lyricsFile" type="file" accept=".txt,.lrc,text/plain" />
+                            </div>
+                            <div class="field">
+                                <label for="lyrics-text">Hoặc nhập lời bài hát trực tiếp</label>
+                                <textarea id="lyrics-text" name="lyricsText" rows="8" placeholder="Câu hát đầu tiên&#10;Câu hát tiếp theo">@Model.Lyrics.Raw</textarea>
+                            </div>
+                            <button type="submit" class="button button-primary button-small">Lưu lời bài hát</button>
+                        </form>
+                    </details>
+                }
+                @* Thông tin quyền sử dụng và mã đối chiếu nội bộ dành cho quản trị viên. *@
+                @if (canSeeInternal)
+                {
+                    <details class="demo-accounts">
+                        <summary>Thông tin xét duyệt và quyền sử dụng · Nội bộ</summary>
+                        <dl class="information-list">
+                            <div><dt>Chủ thể quyền / đơn vị ủy quyền</dt><dd>@song.RightsHolder</dd></div>
+                            <div><dt>Căn cứ quyền sử dụng</dt><dd class="preserve-lines">@song.RightsEvidence</dd></div>
+                            <div><dt>Mã bản ghi (ISRC)</dt><dd>@(song.ExternalRecordingCode ?? "Không cung cấp")</dd></div>
+                            <div><dt>Mã gói phát hành (UPC)</dt><dd>@(song.ExternalReleaseCode ?? "Không cung cấp")</dd></div>
+                            <div>
+                                <dt>Phản hồi xét duyệt</dt>
+                                <dd class="preserve-lines">@(song.ReviewNote ?? (song.Status == SongStatus.Pending ? "Đang chờ admin kiểm tra." : "Chưa có ghi chú bổ sung."))</dd>
+                            </div>
+                        </dl>
+                    </details>
+                }
+                @if (HostEnvironment.IsDevelopment() && !string.IsNullOrEmpty(song.FlacFileName)
+                    && canSeeInternal)
+                {
+                    <details class="demo-accounts">
+                        <summary>Kiểm tra kỹ thuật FLAC · Chỉ dành cho bản phát triển</summary>
+                        <p>Quản trị viên có thể nghe thử tệp FLAC trong môi trường phát triển.</p>
+                        <audio controls preload="none" aria-label="Kiểm tra phát FLAC" src="@Url.Action("FlacPreview", "Songs", new { id = song.Id })">
+                            Trình duyệt của bạn chưa hỗ trợ phát tệp này.
+                        </audio>
+                    </details>
+                }
+            </div>
         }
-        @if (Model.CanEditLyrics)
+        @if (offerVip)
         {
-            if (TempData["LyricsError"] is string lyricsError)
-            {
-                <div class="notice upload-errors" role="alert">@lyricsError</div>
-            }
-            <details class="demo-accounts lyrics-editor">
-                <summary>Cập nhật lời bài hát</summary>
-                <p>Nhập từng dòng lời bài hát hoặc chọn tệp <code>.txt</code> / <code>.lrc</code> (tối đa 256 KB). Để trống để xóa lời hiện tại.</p>
-                <form method="post" asp-controller="Songs" asp-action="SaveLyrics" asp-route-id="@song.Id" enctype="multipart/form-data" class="lyrics-editor-form">
-                    <div class="field">
-                        <label for="lyrics-file">Tải tệp lời .txt hoặc .lrc (tùy chọn, ưu tiên hơn ô văn bản)</label>
-                        <input id="lyrics-file" name="lyricsFile" type="file" accept=".txt,.lrc,text/plain" />
-                    </div>
-                    <div class="field">
-                        <label for="lyrics-text">Hoặc nhập lời bài hát trực tiếp</label>
-                        <textarea id="lyrics-text" name="lyricsText" rows="8" placeholder="Câu hát đầu tiên&#10;Câu hát tiếp theo">@Model.Lyrics.Raw</textarea>
-                    </div>
-                    <button type="submit" class="button button-primary button-small">Lưu lời bài hát</button>
-                </form>
-            </details>
+            <aside class="future-card">
+                <span class="pill pill-muted">SOUL SIGNAL VIP</span>
+                <h3>Nghe bản FLAC với VIP</h3>
+                <p>Kích hoạt gói VIP để nghe bản FLAC của bài hát này.</p>
+                <a class="inline-link" asp-controller="Vip" asp-action="Index">Xem gói VIP ↗</a>
+            </aside>
         }
-        @* Thông tin quyền sử dụng và mã đối chiếu nội bộ dành cho quản trị viên. *@
-        @if (canSeeInternal)
-        {
-            <details class="demo-accounts">
-                <summary>Thông tin xét duyệt và quyền sử dụng · Nội bộ</summary>
-                <dl class="information-list">
-                    <div><dt>Chủ thể quyền / đơn vị ủy quyền</dt><dd>@song.RightsHolder</dd></div>
-                    <div><dt>Căn cứ quyền sử dụng</dt><dd class="preserve-lines">@song.RightsEvidence</dd></div>
-                    <div><dt>Mã bản ghi (ISRC)</dt><dd>@(song.ExternalRecordingCode ?? "Không cung cấp")</dd></div>
-                    <div><dt>Mã gói phát hành (UPC)</dt><dd>@(song.ExternalReleaseCode ?? "Không cung cấp")</dd></div>
-                    <div>
-                        <dt>Phản hồi xét duyệt</dt>
-                        <dd class="preserve-lines">@(song.ReviewNote ?? (song.Status == SongStatus.Pending ? "Đang chờ admin kiểm tra." : "Chưa có ghi chú bổ sung."))</dd>
-                    </div>
-                </dl>
-            </details>
-        }
-        @if (HostEnvironment.IsDevelopment() && !string.IsNullOrEmpty(song.FlacFileName)
-            && canSeeInternal)
-        {
-            <details class="demo-accounts">
-                <summary>Kiểm tra kỹ thuật FLAC · Chỉ dành cho bản phát triển</summary>
-                <p>Quản trị viên có thể nghe thử tệp FLAC trong môi trường phát triển.</p>
-                <audio controls preload="none" aria-label="Kiểm tra phát FLAC" src="@Url.Action("FlacPreview", "Songs", new { id = song.Id })">
-                    Trình duyệt của bạn chưa hỗ trợ phát tệp này.
-                </audio>
-            </details>
-        }
-    </div>
-    @if (offerVip)
-    {
-        <aside class="future-card">
-            <span class="pill pill-muted">SOUL SIGNAL VIP</span>
-            <h3>Nghe bản FLAC với VIP</h3>
-            <p>Kích hoạt gói VIP để nghe bản FLAC của bài hát này.</p>
-            <a class="inline-link" asp-controller="Vip" asp-action="Index">Xem gói VIP ↗</a>
-        </aside>
-    }
-</section>
+    </section>
+}
 @if (Model.UpNextSongs.Count > 0)
 {
     <section class="catalog-section" aria-labelledby="up-next-title">
