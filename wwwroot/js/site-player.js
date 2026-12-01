@@ -26,8 +26,6 @@
     const stageCover = stage?.querySelector("[data-stage-cover]");
     const stageTitle = stage?.querySelector("[data-stage-title]");
     const stageArtist = stage?.querySelector("[data-stage-artist]");
-    const stageStatus = stage?.querySelector("[data-stage-status]");
-    const stageStatusText = stage?.querySelector("[data-stage-status-text]");
     const detailStudio = document.querySelector("[data-detail-studio]");
     const detailSongId = detailStudio?.dataset.songId ?? null;
     const visualizerPanels = Array.from(document.querySelectorAll("[data-visualizer-panel]"));
@@ -344,8 +342,6 @@
             glow.style.opacity = String((0.16 + intensity * 0.56).toFixed(3));
             glow.style.transform = `scale(${(0.92 + intensity * 0.24).toFixed(3)})`;
         }
-        if (stageStatus) stageStatus.classList.toggle("is-playing", playing);
-        if (stageStatusText) stageStatusText.textContent = playing ? "Đang phát" : "Đã tạm dừng";
     }
 
     function renderVisualizerFrame(timestamp) {

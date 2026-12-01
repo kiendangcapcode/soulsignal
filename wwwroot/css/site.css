@@ -822,32 +822,6 @@ button:disabled { cursor: wait; opacity: .65; }
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.stage-live-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: #9fb090;
-}
-.stage-live-badge.is-playing { color: var(--accent); }
-.stage-live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #67775b;
-}
-.stage-live-badge.is-playing .stage-live-dot {
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
-    animation: livePulse 1.5s ease-in-out infinite;
-}
-@keyframes livePulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.45); opacity: .6; }
-}
 .player-stage-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .wave-mode-switch {
     display: inline-flex;
